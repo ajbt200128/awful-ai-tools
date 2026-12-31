@@ -5,13 +5,13 @@
 
 *TL;DR* The AI labs are feudal landlords looking to keep you dispossessed. Even after we opted out of analytics, Codex CLI and Claude Code still included stable IDs in prompts. Google's Antigravity IDE kept a machine ID on events marked as redacted. Two versions of Cursor could also track your usage of Claude Code and Codex.
 
-There have been a handful of reports[fn:hn-probe][fn:hn-removal] decrying Anthropic's attempts to fingerprint its users for fraud prevention. I recently got into a discussion about this with some current and former coworkers (one of whom works at Anthropic and is VERY passionate about privacy). My stance, roughly, was this.
+There have been a handful of reports[fn:hn-probe][fn:hn-removal] decrying Anthropic's attempts to fingerprint its users for fraud prevention. I recently got into a discussion about this with some current and former coworkers (one of whom is VERY passionate about privacy). My stance, roughly, was this.
 
 #+begin_quote
 There's no way ChatGPT et al. aren't going to do this. They're probably already doing it.
 #+end_quote
 
-My former coworker at Anthropic put it this way.
+My former coworker put it this way.
 
 #+begin_quote
 cs2 anticheat phones home my kernel extensions 😳😳 outrageous I’m going to go pay for some valorant and poe2 cosmetics!!
