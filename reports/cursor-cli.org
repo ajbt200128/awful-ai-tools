@@ -93,6 +93,23 @@ Test token    1     cli.launch  fixture   false
 
 The token check starts at 1851729. The no-token branch retains the event. The call at 1852491 passes the batch to the client. This test covers one process. It does not establish that signing in on a later launch uploads earlier activity, or that the service receives these fields with Privacy Mode on.
 
+* Skill names in analytics
+Selecting a skill in the interactive menu can put its name and conversation ID in the same =TrackEvents= request. In the macOS package, the callback passes the selected entry’s =name= as =skillId=. Our synthetic project skill retained its name verbatim. The text already in the input box changed the event’s category. We found no copy of that text in the decoded event.
+
+#+name: applied-skill
+#+begin_example
+cli.skill.applied
+  skillId          <selected name>
+  skillSource      workspace
+  entrypoint       inline_skills_menu
+  isInline         true
+  conversationId   <fixture conversation ID>
+#+end_example
+
+We ran the callback through its analytics call in =dist-package/4222.index.js=, bytes 908638–908741, with a synthetic name, project scope, nonempty input and a substitute for the conversation ID lookup. We supplied the skill telemetry functions at 795080–795686 and the analytics module from the [[file:../experiments/cursor.mjs][launch-buffer test]]. We decoded the serialized request at a mock client with a dummy token. We stopped before the menu’s message submission and did not test a live account or privacy setting.
+
+The same module has a =message_reference= event for skill references it finds in chat input. See 859562, 904284 and 795313. We did not establish which externally discovered skills appear in either route. A custom name can identify an internal project even when the skill body stays out of the event.
+
 * Files from other coding assistants
 The CLI’s workspace setup enables discovery of =CLAUDE.md= and =CLAUDE.local.md= in the working directory and its ancestors, =.claude/agents= in the workspace and skills under =.claude/skills=, =.codex/skills=, =.grok/skills= and =.agents/skills= in the workspace and home directory. The headless command loader also looks in =.claude/commands= in the workspace and home directory. The request builder attaches rules, skill entries and custom subagents. The bundle supports lazy rule bodies and stripping skill bodies. See macOS =dist-package/8799.index.js= bytes 70027–70254, =140.index.js= bytes 7713–8338 and =index.js= at 4113338 and 4144885 and in ranges 5310276–5312170, 5350946–5351560, 5385970–5386660 and 5700508–5701331. The Windows setup is in =4098.index.js= near byte 74392, with corresponding path tables in =index.js= near 4260662 and 4301548.
 
