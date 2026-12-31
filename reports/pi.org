@@ -28,6 +28,17 @@ if (!this.globalSettings.deviceId) {
 
 We also checked the explicit bug report path. The settings filter at =dist/core/bug-report.js= lines 51–54 removes both keys. Lines 146–147 apply it to global and project settings. We found no call to =getTrackingId()= outside its definition in the 93 scripts under =dist/bundle/=. A stored ID alone says nothing about delivery.
 
+* Bug reports without a transcript
+Pi’s =/bug= dialog describes loaded extensions, settings and provider errors from the session. Even after declining the transcript and summary, an explicit upload can also include crashes from other sessions. The crash file in the agent directory holds up to five records. The seven-day cutoff applies to notifications. The report reads the stored records without that cutoff or a check for the current project. See =dist/core/crash-log.js= lines 5–18 and 97–130.
+
+Our [[file:../experiments/pi_bug_report.mjs][offline test]] supplied an earlier crash marked as already announced. A mock fetch saw its working directory, session file path, error message and stack in =diagnostics.json=, along with the current assistant error. The extension path appeared in =report.json=. The current session’s working directory field, transcript and summary were absent.
+
+This requires choosing =Upload Report=. =PI_OFFLINE=1= blocks that upload. To review the same files locally, decline the summary and use =Export as Zip=. See =dist/modes/interactive/bug-report.js= lines 13–30 and 66–125, =dist/core/bug-report.js= lines 115–209 and =dist/core/bug-report-upload.js= lines 4–14. We made no network request.
+
+Run the test offline with Node 24 and the extracted Pi package.
+
+=node experiments/pi_bug_report.mjs /path/to/package=
+
 * What pi.dev learns
 [[https://pi.dev/privacy][Earendil says]] it uses version and catalog requests for basic analytics. A catalog request names the configured provider in its path. Pi uses the version to select a compatible catalog.
 
