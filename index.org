@@ -4,6 +4,8 @@
 
 With analytics off, Codex sent its installation ID three times in one request. Claude Code kept its ID on prompts. Gemini CLI dropped its hardware report and ID header.
 
+[[file:blog.org][Most frontier labs are tracking you, and you cannot stop them]] · Austin Theriault
+
 [[file:metadata.org][Compare fields by client]] · [[file:access.org][Other apps’ files and processes]] · [[file:trust.org][Who gets the data?]]
 
 *Network MAC addresses.* [[file:reports/cursor.org][Cursor IDE]], [[file:reports/antigravity.org][Antigravity IDE]] and [[file:reports/vscode.org][VS Code + Copilot]] put the same SHA-256 hash of a test MAC address in outgoing fields. We found no raw address in those fields. We checked two builders in memory and one chat library over loopback. [[file:metadata.org][Compare the three paths]].

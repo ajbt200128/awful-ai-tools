@@ -47,7 +47,10 @@ li { margin: .65em 0 }
 code { font: inherit; color: #006441 }
 figure { position: relative; margin: 0 }
 figure > a { position: absolute; top: .4em; right: .5em; font: bold 16px var(--mono); text-decoration: none }
-pre.example {
+blockquote { margin: 1em 0; padding-left: 1em; border-left: 3px solid var(--rule) }
+.footdef { margin: .6em 0; font-size: 14px }
+.footpara { display: inline }
+pre.example, pre.src {
   margin: 1em 0; padding: 10px 26px 10px 12px; border: 1px solid var(--rule);
   background: var(--buffer); font: 14px/1.5 var(--mono); white-space: pre-wrap;
   overflow-wrap: anywhere; tab-size: 2;
@@ -143,7 +146,7 @@ footer a:first-child { margin-right: auto }
   :is(.front,.trust,.access) td::before { color: var(--muted); font: bold 12px var(--mono); white-space: pre }
   th, td { padding: 9px 5px }
   .article table { font-size: 14px }
-  pre.example { padding: 10px 24px 10px 12px; font-size: 13px }
+  pre.example, pre.src { padding: 10px 24px 10px 12px; font-size: 13px }
   .article th { font-size: 11px }
   .article th, .requests th { overflow-wrap: normal }
   .lines div { grid-template-columns: 2em 1fr }

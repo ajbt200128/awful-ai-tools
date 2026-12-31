@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 OUT = Path("public")
 REPORTS = sorted(Path("reports").glob("*.org"))
-PAGES = [Path(f"{p}.org") for p in ("index", "metadata", "access", "trust", "methods", "changes", "CONTRIBUTING")] + REPORTS
+PAGES = [Path(f"{p}.org") for p in ("index", "blog", "metadata", "access", "trust", "methods", "changes", "CONTRIBUTING")] + REPORTS
 SOURCES = [Path(p) for p in ("artifacts.csv", "traffic.csv", "requests.csv", "background.csv", "survey.md", "evidence.md", "opt-outs.md",
                              "desktop-review.md", "experiments/compare.py", "experiments/background.py", "experiments/loopback.sb",
                              "experiments/antigravity.mjs", "experiments/cursor.mjs", "experiments/cursor-fields.cjs",
@@ -22,7 +22,7 @@ SOURCES = [Path(p) for p in ("artifacts.csv", "traffic.csv", "requests.csv", "ba
                              "experiments/gemini_id.py", "gemini-id.csv", "experiments/copilot_headers.py",
                              "experiments/collector.py", "collector.csv", "experiments/mac_ids.mjs",
                              "experiments/cursor_history.mjs", "experiments/cursor_process.mjs")]
-NAV = {"index": "Index", "metadata": "Metadata", "access": "Local access", "trust": "Trust", "methods": "Methods",
+NAV = {"index": "Index", "blog": "Blog", "metadata": "Metadata", "access": "Local access", "trust": "Trust", "methods": "Methods",
        "requests.csv": "Requests", "changes": "Changes", "contributing": "Contribute"}
 
 
@@ -66,7 +66,8 @@ def wrapper(page, title, body, label, kind):
 <body class="{kind}">
 <header><a class="brand" href="index.html"><em>Awful</em> AI Tools</a><nav>{links}</nav></header>
 <main><div class="label">{label}</div><h1>{title}</h1>{body}</main>
-<footer><a href="index.html">Awful AI Tools</a><a href="artifacts.csv.html">Release ledger</a>
+<footer><a href="mailto:austin@awfulaitools.com">Austin Theriault · austin@awfulaitools.com</a>
+<a href="https://github.com/ajbt200128/awful-ai-tools">GitHub</a><a href="artifacts.csv.html">Release ledger</a>
 <a href="requests.csv.html">Request records</a><a href="contributing.html">Submit evidence</a></footer>
 </body></html>"""
 
@@ -187,7 +188,7 @@ def check_site(folder):
     for page, doc in pages.items():
         for link in doc.links:
             url = urlsplit(link)
-            if url.scheme == "https":
+            if url.scheme == "https" or link == "mailto:austin@awfulaitools.com":
                 continue
             target = url.path or page
             require(not url.scheme and not url.netloc and target == Path(target).name and (folder / target).is_file(),
@@ -226,6 +227,8 @@ def build(folder):
         export.unlink()
         kind = {"index": "front", "trust": "trust", "access": "access"}.get(page, "article")
         label = "U.S. only &nbsp; / &nbsp; " + escape(meta["date"])
+        if "author" in meta:
+            label = escape(meta["author"]) + " &nbsp; / &nbsp; " + label
         if page == "metadata":
             body = metadata_table(body)
             kind = "comparison"

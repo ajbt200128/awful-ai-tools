@@ -2,6 +2,7 @@
 ;;; Export trusted, tracked prose with bundled Org, without loading a user profile.
 (require 'ox-html)
 (setq org-export-use-babel nil
+      org-html-htmlize-output-type nil
       org-export-allow-bind-keywords nil
       org-export-with-toc nil
       org-export-with-section-numbers nil

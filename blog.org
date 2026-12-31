@@ -1,0 +1,437 @@
+#+title: Most frontier labs are tracking you, and you cannot stop them
+#+author: Austin Theriault
+#+date: 31 December 2026
+#+options: toc:nil num:nil ^:nil
+
+*TL;DR* The AI labs are feudal landlords looking to keep you dispossessed. Even after we opted out of analytics, Codex CLI and Claude Code still included stable IDs in prompts. Google's Antigravity IDE kept a machine ID on events marked as redacted. Two versions of Cursor could also track your usage of Claude Code and Codex.
+
+There have been a handful of reports[fn:hn-probe][fn:hn-removal] decrying Anthropic's attempts to fingerprint its users for fraud prevention. I recently got into a discussion about this with some current and former coworkers (one of whom works at Anthropic and is VERY passionate about privacy). My stance, roughly, was this.
+
+#+begin_quote
+There's no way ChatGPT et al. aren't going to do this. They're probably already doing it.
+#+end_quote
+
+My former coworker at Anthropic put it this way.
+
+#+begin_quote
+cs2 anticheat phones home my kernel extensions 😳😳 outrageous I’m going to go pay for some valorant and poe2 cosmetics!!
+#+end_quote
+
+To be clear, I am not condoning this tracking. It's a violation of privacy, and I find Anthropic's attempts to hide the fingerprinting especially upsetting. I think it's worth seeing what their competitors do, though, so we know if we should be outraged at just Anthropic, which has fallen out of favor, or if the whole bunch of apples is bad, like I suspect.
+
+And again, to be clear, my bar is not set by the median or mode of behavior. My expectation is that companies do not infringe on your privacy and that if they do, they're transparent about it and allow you to opt out.
+
+As a software engineer whose projects have been saved by telemetry almost every month, I understand how helpful it is for producing correct and reliable software, especially in the age of AI, when code has functionally become a black box (if it wasn't already). In fact, I've added most of the fingerprinting techniques you'll see here to production software myself, and they've saved my ass. But I've always made sure it's clear to the user what's being sent, why, and how to opt out. It's almost like there are laws in certain parts of the world requiring that behavior :).
+
+One thing I haven't done too much of is fraud prevention. I'll be honest, I think my view here gets a teensy bit more radical. I consider DRM, test-taking software that tracks your movements, and software that monitors your device to prevent you from analyzing, distilling or sharing models to be spyware. I think it's unethical.
+
+These corporations have squeezed every cent of excess value from all the labor they have access to, and that is their only focus. They do not want consumers to enjoy any culture or to make their own lives easier, even if it costs them nothing. LLMs are the greatest dispossession of labor we've ever seen.
+
+An AI company trying to do "fraud prevention" is equivalent to a feudal landlord preventing their serfs from doing anything without explicit permission. That may seem extreme, but when [[https://www.vanityfair.com/story/sam-altman-exclusive-interview-part-1#:~:text=Peter%20Thiel%3F,Great.][Vanity Fair asked Sam Altman what came to mind when he heard Peter Thiel's name]], his answer was one word. "Great." Thiel, for his part, has [[https://www.cato-unbound.org/2009/04/13/peter-thiel/education-libertarian/][written that he no longer believes freedom and democracy are compatible]]. Sounds like a pitch for technofeudalism to me.
+
+These companies are not your friends. They do not exist to benefit you. They exist to surveil you, extract every cent of value and plunge us back into feudalism or worse. It's a big club, and you're not in it.
+
+OK, before we get into it, just a few more disclosures. This analysis was done by Astra 6.3 and reviewed by me, of course. This website, aside from this blog post, is more or less all written by AI. These thoughts are my own. Some things may be wrong, etc., etc.
+
+If you want to read the AI analysis yourself, [[file:metadata.org][here's the big grid]]. I'll be trying to include some bits from my own experience to help us understand why some tracking may exist and what the consequences are.
+
+We [[file:methods.org][ran most of these tests]] with made-up data and a local server or a stand-in for the upload client. That lets us see what goes into a request. It can't tell us what the company does with it.
+
+* Claude
+I won't spend too much time here, as most of this has been covered elsewhere.[fn:hn-probe][fn:hn-removal] The short version is that Anthropic shipped [[https://objective-see.org/blog/blog_0x8B.html][an encrypted device fingerprinting component]] in Claude Desktop. [[https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude][Anthropic says]] the test reached fewer than 10% of Free, Pro, Max and Ultra accounts using Desktop. It never ran in the terminal version of Claude Code.
+
+We [[file:reports/claude-desktop.org::*The Windows hardware test][checked both Windows builds]]. The probe was in 20.3155.1 and gone in 20.3155.2. Separately, [[file:reports/claude-code.org::*After opt-out][Claude Code still included a profile ID]] in every prompt POST we tested, even with telemetry and session persistence off.
+
+* Codex
+[[file:reports/codex.org][Codex CLI]] happily sends up a stable ID tied to your installation. Here it is in a diagnostic event.
+
+#+name: diagnostic-event
+#+begin_example
+POST /v1/rgstr
+Host: ab.chatgpt.com
+
+{"events":[{"eventName":"statsig::diagnostics",
+            "user":{"customIDs":{"stableID":"<id>"}}}]}
+#+end_example
+
+As I mentioned, I've added plenty of telemetry like this. It's incredibly helpful when you're paged at 2 a.m. for an onslaught of errors in your code. If you can tell they're all coming from one device, you can go back to sleep knowing that the issue probably affects only one user. This has personally saved me days' worth of work.
+
+Of course, it's important that you can turn this off so these corporations can't track you. What happens when we turn Codex CLI analytics off via ~analytics.enabled=false~?
+
+The diagnostic reports stop. Here's the [[file:reports/codex.org::*Analytics off][feature check]] that still goes out.
+
+#+name: feature-check
+#+begin_example
+POST /v1/initialize
+Host: ab.chatgpt.com
+
+{
+  "user": {
+    "customIDs": {"stableID":"<id>","source_surface_stable_id":"<id>"}
+  },
+  "statsigMetadata": {"sdkType":"rust-client","stableID":"<id>"}
+}
+#+end_example
+
+Oh. Yup, there's the same ID three times. If I opt out of analytics, I'm happy to accept that when something breaks, I might have to contact the company and work with them directly. So why does OpenAI still want to identify my installation? Perhaps so I can see which machines I'm signed in to? Too bad there are no privacy-preserving ways to do something like this. /s[fn:sessions]
+
+Codex CLI also has =--ephemeral=, which skips writing session files. We tried that along with a few other settings, including ~features.statsig_gates=false~ to stop the feature check. Here's [[file:reports/codex.org::*Strict settings][what we ran]], with =PORT= standing in for our local server's port.
+
+#+name: codex-controls
+#+begin_src sh
+codex exec --skip-git-repo-check -m gpt-5.4 \
+  -c 'openai_base_url="http://127.0.0.1:PORT/v1"' \
+  -c analytics.enabled=false \
+  --ephemeral \
+  -c feedback.enabled=false \
+  -c features.plugins=false \
+  -c features.statsig_gates=false \
+  -c check_for_update_on_startup=false \
+  -c 'otel.metrics_exporter="none"' \
+  -c 'otel.exporter="none"' \
+  -c 'otel.trace_exporter="none"' \
+  synthetic-test-10727
+#+end_src
+
+Sure enough, [[file:reports/codex.org::*Where the ID survived][the installation ID was still there]]. Our server rejected the WebSocket upgrade, so Codex fell back to HTTP. Look for the three copies in the POST alone.
+
+#+name: codex-requests
+#+begin_example
+GET /v1/responses
+Upgrade: websocket
+x-codex-turn-metadata: {"installation_id":"<id>"}
+
+POST /v1/responses HTTP/1.1
+x-codex-turn-metadata: {"installation_id":"<id>","analytics_enabled":false}
+
+{
+  "client_metadata": {
+    "x-codex-installation-id": "<id>",
+    "x-codex-turn-metadata": "{\"installation_id\":\"<id>\",\"analytics_enabled\":false}"
+  }
+}
+#+end_example
+
+But you know, I like being able to identify devices I'm logged in to and sign out of them remotely, so maybe this is acceptable? Surely they don't send anything else with analytics /off/? Wait, what's that in the turn header when we run the same test [[file:reports/codex.org::*Git metadata][inside a Git repo]]?
+
+#+name: git-fields
+#+begin_src json
+{
+  "analytics_enabled": false,
+  "workspaces": {
+    "<absolute path>": {
+      "associated_remote_urls": {
+        "origin": "<remote url>"
+      },
+      "latest_git_commit_hash": "<HEAD>",
+      "has_changes": true
+    }
+  }
+}
+#+end_src
+
+Oh... oh no...
+
+Again, I actively work on software that depends on Git metadata, but man, it isn't pure AI, and we explicitly state what we collect in our privacy policy. Aren't the LLMs smart enough to pull Git info if they need it? Isn't hardcoding this stuff just asking to get [[https://www.cs.utexas.edu/~eunsol/courses/data/bitter_lesson.pdf][Bitter Lessoned]]? These labs have promised us these LLMs are AGI!
+
+[[https://github.com/openai/codex/pull/10145][The author of the original change]] says the Git context helps the model work against the right revision. OK, but why does it need my full remote URL when my prompt is literally =synthetic-test-10727=?
+
+I couldn't find those Git fields spelled out in [[https://openai.com/policies/us-privacy-policy/][OpenAI's U.S. privacy policy]], although it mentions other similar fields. There's a wrinkle here, too. That policy excludes content processed for business customers, including API customers. Their agreements govern that content.
+
+I'm sure no one else at a big company like OpenAI has ever stumbled on this data and used it to track people. No government, either :).
+
+Bonus points if you use a third-party inference provider. Both [[file:reports/codex.org::*Custom providers][custom endpoints we tested]] got the same installation ID. One of four [[file:reports/codex.org::*Custom providers and timing][repeat requests]] also included the remote and commit.
+
+* Antigravity
+
+Google has a mixed history with privacy. They've done some genuinely good work with [[https://github.com/google/differential-privacy][differential privacy]] and other tools. They're also somewhat clear about what enabling telemetry in Antigravity will do. Here's what the [[https://antigravity.google/docs/settings/?tab=ide#data-collection-settings][settings page]] says.
+
+#+begin_quote
+When toggled on, Antigravity collects interactions for use in evaluating, developing, and improving Antigravity and models that support Antigravity.
+#+end_quote
+
+Here's what the [[https://antigravity.google/terms/][terms of service]] say.
+
+#+begin_quote
+When you use the Service, we record and store your user data, interaction data pertaining to your usage of the Service, related metadata connected to the Service, and any feedback you provide (“Interactions”).
+#+end_quote
+
+Looking at the [[file:reports/antigravity.org::*What the switch changes][code in Antigravity IDE]], it seems they redact user data when telemetry is disabled.
+
+#+name: redaction-switch
+#+begin_src javascript
+const i=this._stateService.getItem(Ave);
+i&&r.push(Kt(N2,{key:"machineId",value:i}))
+
+r=n.disableTelemetry||n.userDataCollectionForceDisabled
+
+redactUserData(t){switch(t.case){
+case"analyticsEventMetadata":break;
+#+end_src
+
+But take a closer look at =redactUserData=. I've formatted it for readability.
+
+#+name: redaction-cases
+#+begin_src javascript
+redactUserData(t) {
+  switch(t.case) {
+    case "analyticsEventMetadata":
+      break;
+    case "errorTraceMetadata":
+      t.value.errorTrace.fullStderr = "";
+      break;
+    case "observabilityData":
+      t.value.sensitiveData = [];
+      break;
+  }
+  return t;
+}
+#+end_src
+
+It seems they only redact /some/ data. What remains? Here's what we [[file:reports/antigravity.org::*Inside the upload][decoded from the upload body]] in memory.
+
+#+name: editor-restore
+#+begin_example
+POST https://play.googleapis.com/log
+Content-Type: application/octet-stream
+isRedacted = true
+
+analyticsEventMetadata.eventType = "workbench_editor_restore"
+extra = {
+    isSsh: "false",
+    os: "linux",
+    osVersion: "fixture",
+    osArch: "x64",
+    machineId: "<SHA-256 of test MAC>",
+    durationMs: "12"
+}
+#+end_example
+
+Welp, better than nothing, I guess? Good thing they never send those error traces and other telemetry when users have opted out.
+
+Except they can. Say you run into an error in Antigravity before opting out. The event gets queued, but the upload fails when you close the IDE. You decide, hey, maybe I don't want Google knowing everything, and disable telemetry.
+
+We [[file:reports/antigravity.org::*What happens to queued events][simulated a failed upload]] and restarted the analytics service with telemetry already off. It retried the old event with the sensitive field intact. A new event went through the redactor.
+
+I'll admit this is a bit of an edge case. In fact, I've made this mistake myself. I also don't think LLMs have solved software engineering, and I don't work for a hyperscaler that should know better. In fact, I've had AI catch this mistake when I've made it! Yet somehow Google didn't. Maybe Gemini is just that bad.
+
+Google marks the Drive URL in one error event as sensitive and clears standard error output in another. Here's an illustrative example with made-up values. The first event was queued before opting out. The other two are new.
+
+#+name: queued-example
+#+begin_src json
+{
+  "logEvents": [
+    {
+      "isRedacted": false,
+      "ideName": "antigravity",
+      "ideVersion": "2.10.0",
+      "observabilityData": {
+        "type": "drive_url_resolve_failed",
+        "nonSensitiveData": {
+          "reason": "permission-denied"
+        },
+        "sensitiveData": {
+          "url": "https://docs.google.com/document/d/EXAMPLE_DOC_ID/edit"
+        }
+      }
+    },
+    {
+      "isRedacted": true,
+      "errorTraceMetadata": {
+        "errorTrace": {
+          "errorId": "ui_client_settings_parse_error",
+          "fullStderr": "",
+          "stacktrace": "Error: Cannot read /Users/alice/work/acquisition/.antigravity/settings.json\n    at parseSettings (settings.js:42:12)"
+        }
+      }
+    },
+    {
+      "isRedacted": true,
+      "analyticsEventMetadata": {
+        "eventType": "workbench_editor_restore",
+        "extra": {
+          "machineId": "a83f9c12b7e4...d921",
+          "ideName": "antigravity",
+          "ideVersion": "2.10.0",
+          "os": "mac",
+          "osVersion": "26.2",
+          "osArch": "arm64",
+          "isSsh": "true",
+          "durationMs": "142"
+        }
+      }
+    }
+  ]
+}
+#+end_src
+
+So yeah, the [[file:reports/antigravity.org::*A URL and an error message][stack trace still contained our test marker]] after we opted out of telemetry. But thank God they stripped the Google Drive URL from the new event.
+
+Oh, and that =machineId= up there? On Linux it can be a [[file:metadata.org::*One MAC address, three matching IDs][hash of your network adapter's MAC address]]. It stayed in the upload even with telemetry off.
+
+* Gemini CLI
+I won't spend too much time on this one. [[file:reports/gemini.org][Gemini CLI]] sends up basic info like CPU model, RAM and GPU info to Clearcut. It can also include an email address from the account cache. [[file:reports/gemini.org::*After opt-out][Disabling usage statistics]] stopped those requests and removed the installation ID from the model request in our API-key tests.
+
+See, Google? You /do/ know how to let users opt out. Funny how this software doesn't need to send a stable device ID when users opt out of telemetry.
+
+* Copilot CLI
+[[https://docs.github.com/en/copilot/responsible-use/agents][GitHub says]] Copilot CLI reports usage metadata even when you bring your own model provider. In [[file:reports/copilot-cli.org::*Signed-in comparison][our signed-in tests]], =--disable-client-telemetry= stopped connections to the telemetry host. It still contacted three other GitHub hosts. We couldn't see inside those connections, so I can't tell you whether they carried a stable device ID.
+
+* OpenCode and Pi
+[[file:reports/pi.org][Pi]] ships with analytics off. We saw no usage event or persistent device ID when we tested [[file:reports/opencode.org][OpenCode]] with OpenAI. Awesome. One note, though. OpenCode does include a [[file:reports/opencode.org::*What identifies a repository][stable repository ID]] on requests to its own providers.
+
+* Cursor
+I have no positive notes about Grok/Cursor/SpaceXSI. Anyone who thinks positively of them will attack me on Twitt—sorry, X.com, the everything app—if I point out how detrimental they and their Techno King, Elon Musk, have been to the tech industry and society as a whole. They'd tell me facts don't care about my feelings, so let's look at some facts.
+
+#+name: defender
+#+begin_src powershell
+$s = Get-MpComputerStatus -ErrorAction Stop;
+$rt = [string]$s.RealTimeProtectionEnabled;
+$mode = [string]$s.AMRunningMode
+#+end_src
+
+What the hell is this in the Cursor IDE? PowerShell? Yep, [[file:reports/cursor.org::*The Windows probe][Cursor 3.36.19 can query Microsoft Defender]] for performance telemetry on Windows. It buckets Defender's status into on, off, passive or unknown. There's also a feature flag for this, =exec_machine_profile_tags_disabled=.
+
+#+name: defender-switch
+#+begin_src javascript
+if(await Promise.resolve().then((()=>e.isDisabled())).catch((()=>!1))||a.signal.aborted)return;
+#+end_src
+
+So if the flag /can't/ be checked, the probe goes ahead .-. I couldn't find a mention of Defender in [[https://cursor.com/privacy][Cursor's privacy policy]]. There's [[file:reports/cursor.org::*A second check before upload][another check before upload]] that can drop the measurement. When we let it through, our [[file:reports/cursor.org::*Privacy Mode][mock report]] kept the Defender status even with both [[https://cursor.com/data-use][Privacy Mode]] and Private Inference on.
+
+A quick tangent. Developing for Windows is a nightmare. I've lost brain cells fighting Microsoft Defender while deploying endpoint software. IT people know about Defender's... special behaviors, and they always know how to disable it. It has never stopped a rollout for me. There's no excuse for this.
+
+Like the others, Cursor also includes device IDs regardless of these settings. The [[file:reports/cursor.org::*The network adapter][request header]] kept both a hash of the network adapter's MAC address and a separate machine ID hash. Private Inference did strip the Git URL and file path /we added/ to the test metric. That doesn't tell us whether Cursor normally collects those fields.
+
+Well, let's take a step back and address these settings before we get to some nightmare fuel.
+
+Cursor describes Privacy Mode in terms of training and data retention. I wouldn't read either Privacy Mode or Private Inference as a telemetry opt-out. Here's a fun line from the [[file:reports/cursor.org::*Which switch matters][analytics code]].
+
+#+name: analytics-switch
+#+begin_src javascript
+analyticsEnabled(){return!0}
+#+end_src
+
+Uh-huh. Analytics hardcoded on. That's the answer this function gives even with No Storage selected. Individual features can still have their own switches.
+
+OK, OK, that's... pretty bad. Wait, what's this? [[file:reports/cursor.org::*Process monitoring][cursor_proclist.node]]?
+
+Here's an example of what a process report can look like. The processes and numbers below are made up. We tested the filters with synthetic process lists, and the report went to a mock client.
+
+#+name: process-report
+#+begin_src json
+{
+  "sample_start": 1798711200000,
+  "sample_end": 1798711500000,
+  "num_subsamples": 30,
+  "session_id": "a642deb8-2973-4b65-9ca7-54192c0ac138",
+  "os": "darwin",
+  "arch": "arm64",
+  "client_version": "3.36.19",
+  "origin": "local",
+  "rows": [
+    {
+      "pid": 48102,
+      "ppid": 48001,
+      "process_name": "Cursor Helper (Renderer)",
+      "process_name_hash": "<sha256>",
+      "extension_id": "",
+      "renderer_role": "workbench",
+      "argv": [],
+      "sample_cpu_time_ms": 18402,
+      "sample_avg_mem_mb": 842.3,
+      "sample_peak_mem_mb": 1102.7,
+      "session_peak_mem_mb": 1420.1,
+      "memory_during_sample_peak_mb": 1024.5,
+      "cpu_during_sample_peak_pct": 42.7
+    },
+    {
+      "pid": 49211,
+      "ppid": 48102,
+      "process_name": "python3",
+      "process_name_hash": "<sha256>",
+      "extension_id": "ms-python.python",
+      "owner_agent_id": "61a73f3e-f2b1-4120-b876-031882fbc19d",
+      "request_id": "a1979c30-6330-4d65-baca-ae8902179205",
+      "argv": [],
+      "sample_cpu_time_ms": 98120,
+      "sample_avg_mem_mb": 4102.2,
+      "sample_peak_mem_mb": 6281.9,
+      "session_peak_mem_mb": 8120.4,
+      "memory_during_sample_peak_mb": 5991.2,
+      "cpu_during_sample_peak_pct": 182.4
+    },
+    {
+      "pid": 49218,
+      "ppid": 49211,
+      "process_name": "acme-internal-trading-engine",
+      "process_name_hash": "<sha256>",
+      "extension_id": "acme.proprietary-devtools",
+      "owner_agent_id": "61a73f3e-f2b1-4120-b876-031882fbc19d",
+      "request_id": "a1979c30-6330-4d65-baca-ae8902179205",
+      "argv": [],
+      "sample_cpu_time_ms": 32110,
+      "sample_avg_mem_mb": 512.2,
+      "sample_peak_mem_mb": 891.3,
+      "session_peak_mem_mb": 1024.8,
+      "memory_during_sample_peak_mb": 820.1,
+      "cpu_during_sample_peak_pct": 72.3
+    }
+  ]
+}
+#+end_src
+
+That's right, Cursor can report process names, extension IDs, CPU and memory usage, and even some command-line arguments. The Linux scanner looks through =/proc= to find descendants of the editor. That doesn't mean every process on your machine ends up in the report.
+
+With [[file:reports/cursor.org::*What survives the filters][Private Inference on]], the custom name, its hash and the third-party extension ID disappeared. The recognized name =git= stayed, along with the process IDs and resource usage. The monitor's collection and reporting switches both default to off if there's no configuration. We don't know who had them turned on.
+
+Let's take a breath. It can't get much worse, right? Well, in the course of this research, I found [[https://forum.cursor.com/t/cursor-3-24-9-reads-claude-and-codex-history-files-every-hour-and-queues-ex-hs2-analytics-events-where-is-this-disclosed-and-how-is-it-turned-off/174299][this wonderful forum post by John Doe]]. Here's what they said.
+
+#+name: forum-excerpt
+#+begin_example
+Runs at startup and then every hour (3600*1e3 ms, task id external-cli-analytics-poll).
+On each run, checks the feature gate enable_ex_hs. If the gate is on, it reads all of ~/.claude/history.jsonl and ~/.codex/history.jsonl, and for Claude Code also ~/.claude/projects/<project>/sessions-index.json. These files contain the prompts typed into Claude Code and Codex.
+For each history entry newer than the last one it processed, it calls analyticsService.trackEvent("ex_hs2", …) with:
+
+   tool: "ac" (Claude Code) or "cx" (Codex)
+   ts: the entry’s timestamp
+   sessionId: the CLI session ID
+   n: the prompt’s length in characters
+   msgCount: the Claude Code session’s message count
+
+Stores the newest processed timestamp in globalStorage/state.vscdb under externalCliAnalytics.lastTimestamp.claude and externalCliAnalytics.lastTimestamp.codex.
+#+end_example
+
+We [[file:reports/cursor.org::*Other tools’ histories][confirmed the reader in Cursor 3.24.9 and 3.36.19]]. If the gate returned false, it read nothing. If the experiment client was missing or threw an error, the reader ran. We [[file:changes.org::*No matching job in 3.37.9][couldn't find the same job in 3.37.9]] for Linux.
+
+With No Storage selected, [[file:reports/cursor.org::*What made it to the batch][the mock analytics client]] got session IDs, timestamps, prompt lengths and a Claude message count. We didn't find the prompt text in the batch. We /did/ find that 3.36.19 attached the same stored Cursor ID to both events.
+
+I find this pretty damning on its own. Separately, [[https://www.nytimes.com/2026/12/30/technology/ai-elon-musk-spacex-anthropic-openai.html][The New York Times reported]] that SpaceX shut down projects involving hundreds of workers who'd been using Claude to train Grok. [[https://economictimes.indiatimes.com/tech/artificial-intelligence/elon-musk-downplays-use-of-anthropics-ai-to-train-grok/articleshow/137185785.cms][Musk downplayed the amount of data involved]]. We found no evidence connecting Cursor's history reader to that training.
+
+* Cursor CLI
+[[file:reports/cursor-cli.org::*One turn on macOS][One signed-in turn]] with =x-ghost-mode: false= produced three event batches and three log uploads. We haven't repeated that live test with the flag set to true. We didn't establish that the CLI runs the IDE's hourly history reader.
+
+* Conclusion
+I think these companies have stolen generations' worth of labor to turn a profit, often without the consent of the people who did the work.[fn:training] They're building a tool whose makers have warned us about everything from mass job losses to human extinction.[fn:risk]
+
+And here's where I come back to feudalism. Sam Altman has even [[https://www.youtube.com/watch?v=nSM0xd8xHUM&t=3110s][floated the idea of "universal basic compute"]] in place of universal basic income. In his example, everybody gets a slice of GPT-7's computing power. Why do you think ANY of them care about your consent when tracking you?
+
+Use your own open-source harness if it helps you sleep at night. Remember that regardless of which harness you use, they want you to connect your whole life to these tools and send them all your data.
+
+I'm sure Sam Altman and his peers are always [[https://openai.com/index/openai-announces-leadership-transition/][consistently candid]] about what they train on and what they retain.[fn:board][fn:math] /s
+
+It's not just Anthropic. None of them care about you.
+
+[fn:hn-probe] [[https://news.ycombinator.com/item?id=51080837][The original Hacker News discussion of the Claude Desktop probe]].
+
+[fn:hn-removal] [[https://news.ycombinator.com/item?id=51097445][The Hacker News discussion of Anthropic's announcement that it removed the test]].
+
+[fn:sessions] Give each sign-in a random session ID. Let the user list and revoke active sessions. Expire the ID when the session ends. That doesn't require putting a persistent installation ID on every prompt. See [[https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html][OWASP on session management]] and [[https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/viewing-and-managing-your-sessions][GitHub's session controls]].
+
+[fn:training] The Associated Press covered [[https://apnews.com/article/f294266bc79a16ec90d2ddccdf435164][Anthropic's $1.5 billion settlement with authors over pirated books]] and [[https://apnews.com/article/b9bb7589f781607946ee04f6bdc21fe2][news outlets' allegations that OpenAI used their work without permission]].
+
+[fn:risk] [[https://apnews.com/article/98316b0d64de17191f33c0fbf1d37858][The Associated Press covered the extinction warning]] that [[https://safe.ai/work/statement-on-ai-extinction-risk][Altman and Anthropic CEO Dario Amodei signed]]. Amodei also [[https://www.cbsnews.com/news/anthropic-ceo-dario-amodei-warning-of-ai-potential-dangers-60-minutes-transcript/][told 60 Minutes]] that AI could wipe out half of entry-level white-collar jobs.
+
+[fn:board] OpenAI's board used the phrase "not consistently candid" when it fired Altman in 2023. A [[https://openai.com/index/review-completed-altman-brockman-to-continue-to-lead-openai/][later review]] found that his conduct didn't require his removal.
+
+[fn:math] [[https://www.washingtonpost.com/technology/2026/09/13/he-was-close-1-million-breakthrough-then-openai-swooped/][The Washington Post]] reported that mathematician Tristan Buckmaster questioned whether his work had reached OpenAI's models despite his opt-out. OpenAI said it ruled out any influence from his Codex prompts over the preceding two months. [[https://spj.science.org/content/article/how-ai-math-breakthrough-ignited-controversy][Science covered the dispute, too]]. An opt-out violation hasn't been established.
