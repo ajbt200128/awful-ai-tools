@@ -1,3 +1,5 @@
 /public/
 /awful-ai-tools.zip
 __pycache__/
+/.wrangler/
+.*.swp
