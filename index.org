@@ -30,8 +30,3 @@ With analytics off, Codex sent its installation ID three times in one request. C
 *Separate evidence.* A [[file:reports/claude-desktop.org][Claude Desktop cache entry]] contains a chat title in a Sift image URL. The account settings and region are unknown. We excluded it from the ratings.
 
 Ratings cover the named builds and routes. A persistent ID can link sessions even on a service request. Most tests used local servers. The Cursor CLI report includes a signed-in turn. [[file:background.csv][Background requests]] · [[file:requests.csv][Prompt requests]] · [[file:artifacts.csv][Pinned releases]].
-
-* Building from this repository                                           :noexport:
-Edit the table here and the reports under =reports/=. Release hashes are in =artifacts.csv=. See [[file:methods.org][methods]], [[file:changes.org][release changes]] and [[file:CONTRIBUTING.org][contributing]].
-
-Use =make check= to validate links, =make preview= for localhost:8000 or =make package= to build =awful-ai-tools.zip=. Upload the ZIP contents to a static host. Requires GNU Make, Emacs with Org and Python 3.12+. Tested with Emacs 31.1, Org 9.8.10 and Python 3.15. The build runs offline.

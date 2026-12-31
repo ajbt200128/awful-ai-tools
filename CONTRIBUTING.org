@@ -1,7 +1,7 @@
 #+title: Contribute a finding
 #+date: 31 December 2026
 
-Open an issue for a correction or send a pull request for one client. This project covers U.S. builds and settings.
+[[https://github.com/ajbt200128/awful-ai-tools/issues/new][Open an issue]] for a correction or send a pull request for one client. This project covers U.S. builds and settings.
 
 * What to submit
 - Pin the official download, version, platform, size and SHA-256 in =artifacts.csv=. Resolve source tags to full commit IDs.
@@ -16,7 +16,7 @@ Open an issue for a correction or send a pull request for one client. This proje
 Use a disposable profile, invented inputs and a local receiver. Publish field names, counts and comparison results. Strip tokens, cookies, prompts, paths, device values, hashes of personal identifiers and account details. Never attach raw captures or vendor binaries. Report exploitable bugs privately to the vendor.
 
 * Files
-Start with =reports/pi.org=. Add a row to =README.org= and a column to [[file:metadata.org][metadata.org]]. Use =·= for an open question and =–= only for a field you checked and found absent. Mark indirect evidence with =†=. Keep the title, date and =#+pins= metadata. Give each Org example block a stable lowercase =#+name= so readers can link directly to it. Append rows to the evidence files so existing line citations stay valid.
+Start with =reports/pi.org=. Add a row to =index.org= and a column to [[file:metadata.org][metadata.org]]. Use =·= for an open question and =–= only for a field you checked and found absent. Mark indirect evidence with =†=. Keep the title, date and =#+pins= metadata. Give each Org example block a stable lowercase =#+name= so readers can link directly to it. Append rows to the evidence files so existing line citations stay valid.
 
 Use =changes.org= for release comparisons. Cite both builds. Document corrections to published claims on the affected report.
 

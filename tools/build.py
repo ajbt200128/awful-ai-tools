@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 OUT = Path("public")
 REPORTS = sorted(Path("reports").glob("*.org"))
-PAGES = [Path(f"{p}.org") for p in ("README", "metadata", "access", "trust", "methods", "changes", "CONTRIBUTING")] + REPORTS
+PAGES = [Path(f"{p}.org") for p in ("index", "metadata", "access", "trust", "methods", "changes", "CONTRIBUTING")] + REPORTS
 SOURCES = [Path(p) for p in ("artifacts.csv", "traffic.csv", "requests.csv", "background.csv", "survey.md", "evidence.md", "opt-outs.md",
                              "desktop-review.md", "experiments/compare.py", "experiments/background.py", "experiments/loopback.sb",
                              "experiments/antigravity.mjs", "experiments/cursor.mjs", "experiments/cursor-fields.cjs",
@@ -33,9 +33,9 @@ def require(valid, message):
 
 def ratings():
     entries = re.findall(r"^\|\s*\[\[file:reports/([\w-]+)\.org\]\[.+?\]\]\s*\|\s*"
-                         r"([🔴🟡🟢—]) (.+?)\s*\|", Path("README.org").read_text(), re.M)
+                         r"([🔴🟡🟢—]) (.+?)\s*\|", Path("index.org").read_text(), re.M)
     require(sorted(name for name, _, _ in entries) == sorted(p.stem for p in REPORTS),
-            "RATE01 Give each report one README row with a rating symbol and scope, such as 🟡 HTTP.")
+            "RATE01 Give each report one index row with a rating symbol and scope, such as 🟡 HTTP.")
     return {name: (color, escape(scope)) for name, color, scope in entries}
 
 
@@ -196,7 +196,7 @@ def check_site(folder):
                 require(target in pages and url.fragment in pages[target].ids,
                         f"LINK03 Check the anchor or line reference in {page}.")
     require(all(p.stem + ".html" in pages["index.html"].links for p in REPORTS),
-            "LINK04 Add every report to the README.org table.")
+            "LINK04 Add every report to the index.org table.")
     require(all(p.stem + ".html" in pages["trust.html"].links for p in REPORTS),
             "LINK05 Link each report to its vendor disclosure in trust.org.")
 
@@ -220,7 +220,7 @@ def build(folder):
     for source in PAGES:
         meta = dict(re.findall(r"^#\+([a-z]+): (.+)$", source.read_text(), re.M))
         require("title" in meta and "date" in meta, f"ORG02 Supply #+title and #+date in {source.name}.")
-        page = "index" if source.stem == "README" else source.stem.lower()
+        page = source.stem.lower()
         export = folder / source.name
         body = export.read_text()
         export.unlink()
@@ -232,7 +232,7 @@ def build(folder):
         if page == "index":
             for color, scope in set(grades.values()):
                 cell = f">{color} {scope}</td>"
-                require(cell in body, "RATE02 Use plain text for each rating scope in README.org.")
+                require(cell in body, "RATE02 Use plain text for each rating scope in index.org.")
                 body = body.replace(cell, f">{rating(color, scope)}</td>")
         if source in REPORTS:
             pins = meta.get("pins", "").split()
