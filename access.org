@@ -1,14 +1,32 @@
 #+title: Other apps’ files and processes
 #+date: 31 December 2026
 
-Cursor’s hourly job read two other tools’ prompt histories. Gemini CLI’s Windows startup code asked for command lines across the machine. In the first case we could follow session IDs into analytics. In the second, the detector returned one ancestor.
+VS Code called Codex the primary assistant in a workspace where we never ran it. Cursor put the presence of a competing CLI in a request for in-app ads. Both results came from tests with synthetic files and mock services.
 
-These results come from pinned code, release notes and isolated tests with invented data. A batch or upload in the tables ends at a test client. Follow a client name for the evidence and limits.
+* How clients identify other coding tools
+| Client | What it checks | Where the result goes |
+|--------+----------------+-----------------------|
+| [[file:reports/vscode.org::*A daily profile of other coding assistants][VS Code]] | A Codex config file scored 5 points. An enabled extension added 15. | At 20 points the daily usage report named Codex, with low confidence. Disabling usage reporting cleared the pending evidence. |
+| [[file:reports/cursor.org::*Which coding tools are installed][Cursor IDE 3.37.9]] | Startup checks for Claude, Codex, Amp, Gemini, agent and Antigravity. | Each match has an analytics event. The [[file:reports/cursor.org::*Server configuration and in-app ads][ad request]] kept a single flag for Claude or Codex under No Storage. |
+| [[file:reports/cursor.org::*Terminal activity and transcripts][Cursor terminal]] | Command names. An optional watcher can also read the last MiB of a Claude or Codex transcript. | Tool names reached analytics even with the watcher off. With it on, we saw status changes. We found no transcript text in the batch. |
+| [[file:reports/antigravity.org::*Workspace counts in Microsoft telemetry][Antigravity IDE]] | Counts of rule files for Claude, Cursor, Cline and Copilot. | Microsoft’s telemetry SDK built a POST with those counts and a machine ID. Turning editor telemetry off stopped it. |
+| [[file:reports/gemini.org::*Editor names on two requests][Gemini CLI]] | Environment variables for Cursor, Devin and Replit. | The editor label appeared in usage reports and the model header. Only the header survived opt-out. |
+| [[file:reports/codex.org::*The editor in the model request][Codex CLI]] | Terminal name and version supplied by the shell. | The model header kept the supplied label under strict settings. |
+| [[file:reports/antigravity-cli.org::*Which editor launched the terminal][Antigravity CLI]] | Environment markers for Cursor, Windsurf, Zed and VS Code. | The startup recorder takes a product label. We could not inspect the outgoing body. |
+
+The editor tests stopped at mock services. The Gemini and Codex CLI requests reached a local server. A file or environment variable alone cannot establish whether anyone used a tool.
 
 * Source code in a separate request
-Two researchers [[file:reports/codex.org::*The separate desktop upload][reported uncommitted code in ChatGPT Desktop analytics]] with analytics and model training off. We found no equivalent upload of a Git diff in the twelve clients below. We could not inspect every request.
+Two researchers [[file:reports/codex.org::*The separate desktop upload][reported uncommitted code in ChatGPT Desktop analytics]] with analytics and model training off. We found two more routes for source text. Both had gates that stopped the events in our tests.
 
-The closest cases differed in what left the client. [[file:reports/cursor.org::*Other tools’ histories][Cursor IDE]] queued prompt lengths and session IDs. [[file:reports/antigravity.org::*What happens to queued events][Antigravity IDE]] retried data queued before opt-out. With a separately configured collector, [[file:reports/gemini.org::*If you enable OpenTelemetry][Gemini CLI]] put a prompt in command arguments despite prompt logging being off.
+| Client | What reached the mock sender | Conditions |
+|--------+------------------------------+------------|
+| [[file:reports/vscode.org::*Git diffs in Copilot telemetry][VS Code + Copilot]] | An existing edit and the complete text of an untracked file at chat start. An excluded file’s relative path remained. | Eligible repository, usage reporting on and a token with ~restricted_telemetry=true~. We do not know which accounts qualify. |
+| [[file:reports/cursor.org::*Source text in edit history][Cursor IDE 3.37.9]] | An open file, a terminal command and its output, including our test patch. The tracker did not run Git. | Privacy Mode and Private Inference off, server flag on. |
+
+[[file:reports/codex.org::*What the CLI does with a diff][Codex CLI’s line-count event]] has an empty fingerprints array. In [[file:reports/copilot-cli.org::*A lead in the native binary][Copilot CLI]] we found strings about diff snapshots. We have no payload for that path.
+
+A user can also share more than expected. [[file:reports/pi.org::*Bug reports without a transcript][Pi’s bug report]] included a previous project’s crash details after we declined the transcript. [[file:reports/opencode.org::*Source code in session exports][OpenCode’s local JSON export]] can include unchanged code around an edit. [[file:reports/gemini.org::*If you enable OpenTelemetry][Gemini CLI]] put a prompt in command arguments sent to a separately configured collector with prompt logging off.
 
 * Automatic and conditional reads
 | Client | When and what it reads | Where the data goes |
@@ -26,7 +44,7 @@ These files can influence a model request even with usage reporting off. A skill
 
 | Client | What it looks for | Where the data goes |
 |--------+-------------------+---------------------|
-| [[file:reports/cursor-cli.org::*Files from other coding assistants][Cursor CLI]] | Claude instructions and hooks, plus skills from several agents. | The request builder accepts rules, skills and agents. The CLI loads hooks locally. |
+| [[file:reports/cursor-cli.org::*Files from other coding assistants][Cursor CLI]] | Claude instructions and hooks, plus skills from several agents. | The request builder accepts rules, skills and agents. The CLI loads hooks locally. [[file:reports/cursor-cli.org::*Skill names in analytics][A menu selection]] also put a skill name and conversation ID in analytics. |
 | [[file:reports/copilot-cli.org::*Reading Claude Code project files][Copilot CLI]] | Claude project settings, rules, agents and skills. | Instructions can enter chat context. Evidence comes from the packaged changelog and native strings. |
 | [[file:reports/opencode.org::*Claude instructions, shared skills and MCP processes][OpenCode]] | Claude instructions when higher-priority files are absent, plus Claude and shared skills. | The system prompt can include paths, instruction text and skill descriptions. |
 | [[file:reports/pi.org::*Instructions and shared skills][Pi]] | Ancestor instructions including =CLAUDE.md= and shared skills. | The test prompt contained selected paths and instructions. Skill bodies stayed out of the listing. |

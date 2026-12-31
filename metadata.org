@@ -18,6 +18,15 @@ Codex and Claude Code kept a stable ID on prompts after their background reports
 | MAC hash in usage reports | · | · | · | ◇◆† | ◇◆† | · | ◇↓† | · | · | · | · | · |
 | MAC hash in chat header | · | · | · | · | · | · | ◇◆† | · | · | · | · | · |
 | *Usage and diagnostics* | | | | | | | | | | | | |
+| Installed CLI detection | · | · | · | ◇◆† | · | · | · | · | · | · | · | · |
+| CLI command matched | · | · | · | ◇◆† | · | · | · | · | · | · | · | · |
+| Primary assistant and scores | · | · | · | · | · | · | ↓† | · | · | · | · | · |
+| Other tools’ rule-file counts | · | · | · | · | ◇↓† | · | · | · | · | · | · | · |
+| Host editor label | · | · | ◇↓ | · | · | · | · | · | · | · | · | ◇† |
+| Branch and repo owner | · | · | · | ◇↓† | · | · | · | · | · | · | · | · |
+| Git patch and untracked text | · | · | · | · | · | · | ◇↓† | · | · | · | · | · |
+| File text and terminal output | · | · | · | ◇↓† | · | · | · | · | · | · | · | · |
+| Selected skill name | · | · | · | · | · | · | · | · | · | · | ◇† | · |
 | Other CLI session IDs | · | · | · | ◇◆† | · | · | · | · | · | · | · | · |
 | Other CLI timestamps and lengths | · | · | · | ◇◆† | · | · | · | · | · | · | · | · |
 | Claude session message count | · | · | · | ◇◆† | · | · | · | · | · | · | · | · |
@@ -64,6 +73,7 @@ Codex and Claude Code kept a stable ID on prompts after their background reports
 | Canvas fingerprint | · | · | · | · | · | ◇† | · | · | · | · | · | · |
 | Private browsing flag | · | · | · | · | · | ◇† | · | · | · | · | · | · |
 | *Model requests* | | | | | | | | | | | | |
+| Terminal or editor label | ◇◆ | · | ◇◆ | · | · | · | · | · | · | · | · | · |
 | Stable client ID | ◆ | ◆ | ↓ | · | · | · | ◇◆† | · | – | – | · | · |
 | Working directory | ◆ | ◆ | ◆ | · | · | · | · | ● | ● | ● | · | · |
 | Git remote URL | ◇◆ | · | · | · | · | · | · | · | · | · | · | · |
@@ -72,6 +82,8 @@ Codex and Claude Code kept a stable ID on prompts after their background reports
 | Dirty flag or filename | ◇◆ | ◇↓ | ◇◆ | · | · | · | · | · | · | · | · | · |
 | Git name and branch | · | ◇↓ | · | · | · | · | · | · | · | · | · | · |
 | *Other requests* | | | | | | | | | | | | |
+| Alternative CLI flag in ad request | · | · | · | ◇◆† | · | · | · | · | · | · | · | · |
+| Prior crash paths in bug report | · | · | · | · | · | · | · | · | · | ◇↓† | · | · |
 | Git details on MCP call | ◇◆ | · | · | · | · | · | · | · | · | · | · | · |
 | ID on feature checks | ↓ | ↓ | · | · | · | ◇† | · | · | · | · | · | · |
 | RAM on feature check | · | · | · | · | · | ◇† | · | · | · | · | · | · |
@@ -104,10 +116,12 @@ The raw address was absent from the tested header values, event body and local c
 Follow a symbol to the client report. A dagger marks indirect evidence. Other results come from [[file:background.csv][background traffic]], [[file:traffic.csv][local prompts]] or the [[file:reports/cursor-cli.org][signed-in Cursor turn]]. Opt-out means the strongest settings tested for that row. Some also disable features. For example, ◇◆† means a conditional path kept the field in code or an isolated test.
 
 - *Cursor IDE.* In 3.36.19 and 3.37.9 the process monitor falls back to off. Privacy Mode strips arguments on new samples. Private Inference also strips custom names, hashes and third-party extension IDs from reports. The history rows cover 3.24.9 and 3.36.19. The reader defaults to on without the experiment client. [[file:changes.org][We found no matching job in 3.37.9]].
+- *Cursor 3.37.9.* [[file:reports/cursor.org::*Which coding tools are installed][Tool and ad fields]] survived No Storage and Private Inference. The latter stripped the branch and owner. [[file:reports/cursor.org::*Source text in edit history][File and terminal text]] required both privacy switches off and server approval.
+- *VS Code.* Disabling usage reporting stopped the [[file:reports/vscode.org::*A daily profile of other coding assistants][daily scores]] and [[file:reports/vscode.org::*Git diffs in Copilot telemetry][Copilot patch event]]. The patch also required an account flag.
 - *Windows.* Cursor’s timing report depends on remote settings. Core count and RAM are ranges. Claude Desktop’s hardware rows cover the fraud test in 20.3155.1. [[file:changes.org][The next build removed it]].
 - *Sift.* The page view rows come from [[file:reports/claude-desktop.org][one reported Mac cache]]. Region, defaults and account opt-out are unknown. These rows do not affect the U.S. rating.
 - *Pi.* The down arrows refer to offline controls. The [[file:reports/pi.org][ChatGPT sign-in URL]] kept its ID with analytics disabled. We stopped before opening the URL.
-- *Google.* Antigravity IDE used a synthetic profile. A browser launch failure put process output in a diagnostic event. Either telemetry flag stripped it from new events. Gemini’s GPU value was =NA=. Its email came from a test cache. Only a [[file:opt-outs.md::66][user-configured collector]] saw prompt text in command arguments.
+- *Google.* Antigravity IDE’s [[file:reports/antigravity.org::*Workspace counts in Microsoft telemetry][rule-file counts]] stopped with editor telemetry off. We did not test Google account flags on that route. The CLI label reached the [[file:reports/antigravity-cli.org::*Which editor launched the terminal][startup recorder]] before redaction. A browser launch failure put process output in a diagnostic event. Either telemetry flag stripped it from new events. Gemini’s GPU value was =NA=. Its email came from a test cache. Only a [[file:opt-outs.md::66][user-configured collector]] saw prompt text in command arguments.
 - *Project context.* [[file:codex-git.csv][Codex sent the remote URL, commit and dirty flag]] with analytics on and off. In the [[file:opt-outs.md::48][other Git tests]], Claude and Gemini included a changed filename. Claude’s Git details disappeared in bare mode.
 - *OpenCode.* The two Git fields are alternatives on [[file:reports/opencode.org][OpenCode’s own provider routes]]. Both survived disabling background features. The OpenAI route omitted the project header.
 - *Feature checks.* Codex kept the ID with analytics off until we disabled feature checks too. [[file:methods.org][How ratings work]].

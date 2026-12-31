@@ -6,7 +6,7 @@ With analytics off, Codex sent its installation ID three times in one request. C
 
 [[file:blog.org][Most frontier labs are tracking you, and you cannot stop them]] · Austin Theriault
 
-[[file:metadata.org][Compare fields by client]] · [[file:access.org][Other apps’ files and processes]] · [[file:trust.org][Who gets the data?]]
+[[file:metadata.org][Compare fields by client]] · [[file:access.org][Other coding tools]] · [[file:access.org::*Source code in a separate request][Source code in telemetry]] · [[file:trust.org][Who gets the data?]]
 
 *Network MAC addresses.* [[file:reports/cursor.org][Cursor IDE]], [[file:reports/antigravity.org][Antigravity IDE]] and [[file:reports/vscode.org][VS Code + Copilot]] put the same SHA-256 hash of a test MAC address in outgoing fields. We found no raw address in those fields. We checked two builders in memory and one chat library over loopback. [[file:metadata.org][Compare the three paths]].
 
@@ -18,10 +18,10 @@ With analytics off, Codex sent its installation ID three times in one request. C
 |--------+--------+------------------+---------------|
 | [[file:reports/codex.org][Codex CLI]] | 🔴 HTTP | The installation UUID appeared in a diagnostic event and a feature check. | Two custom endpoints received the same ID with reporting off. Some requests also carried the Git remote and commit. |
 | [[file:reports/claude-code.org][Claude Code]] | 🔴 HTTP | All 134 events in one batch carried the same profile ID. | The batch stopped. Changing gateways and API keys left the profile ID on prompts. |
-| [[file:reports/cursor.org][Cursor IDE]] | 🔴 Conditional | 3.24.9 and 3.36.19 can read Claude Code and Codex histories hourly. [[file:changes.org][No matching job in 3.37.9]]. | No Storage kept session IDs, times and prompt lengths in a mock batch. A separate 3.36.19 timing test kept Defender status and both machine hashes. |
+| [[file:reports/cursor.org][Cursor IDE]] | 🔴 Conditional | 3.24.9 and 3.36.19 can read Claude Code and Codex histories hourly. In 3.37.9 we found [[file:reports/cursor.org::*Which coding tools are installed][CLI checks]] but [[file:changes.org][no matching job]]. | No Storage kept session IDs, times and prompt lengths in a mock batch. A separate 3.36.19 timing test kept Defender status and both machine hashes. |
 | [[file:reports/claude-desktop.org][Claude Desktop]] | 🔴 Windows 20.3155.1 | A limited Windows fraud test collected hardware IDs and security settings. | No opt-out test. Windows 20.3155.2 removed the hardware probe and kept the Sift configuration. |
 | [[file:reports/antigravity.org][Antigravity IDE]] | 🔴 In memory | With both flags unset, an editor startup report carried a machine ID that can be a MAC hash, plus OS version and SSH status. | Both builds kept the ID on redacted events and retried a pre-opt-out field unchanged. |
-| [[file:reports/vscode.org][VS Code + Copilot]] | 🔴 Chat API | Editor telemetry uses a machine ID usually derived from a MAC address. | The chat library sent a test MAC hash and a second device ID over loopback. We tested the editor switch separately. |
+| [[file:reports/vscode.org][VS Code + Copilot]] | 🔴 Chat API | VS Code [[file:reports/vscode.org::*A daily profile of other coding assistants][scores use of other assistants]]. A separate [[file:reports/vscode.org::*Git diffs in Copilot telemetry][Copilot event]] can include untracked files. | The chat library sent a test MAC hash and a second device ID over loopback. We tested the editor switch separately. |
 | [[file:reports/gemini.org][Gemini CLI]] | 🟡 HTTP | Startup hardware reports used the active email from a test account cache, even in API-key mode. | Disabling usage statistics stopped the observed log uploads and removed the model request’s ID header. |
 | [[file:reports/copilot-cli.org][Copilot CLI]] | 🟡 Vendor docs | The CLI tried to reach four GitHub hosts with a local provider. GitHub documents usage reporting. | The client telemetry flag stopped the telemetry host. Offline mode stopped all four. Payloads unknown. |
 | [[file:reports/opencode.org][OpenCode]] | 🟢 OpenAI route | No persistent device ID or usage event observed. OpenCode’s own routes added a repository ID. | That header survived disabling background features. The OpenAI route omitted it. |
