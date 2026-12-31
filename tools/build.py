@@ -25,6 +25,7 @@ SOURCES = [Path(p) for p in ("artifacts.csv", "traffic.csv", "requests.csv", "ba
                              "experiments/vscode_profile.mjs", "experiments/vscode_repo_info.mjs",
                              "experiments/cursor_presence.mjs", "experiments/cursor_edit_history.mjs",
                              "experiments/antigravity_workspace.mjs",
+                             "experiments/gemini_surface.py",
                              "experiments/cursor_history.mjs", "experiments/cursor_process.mjs")]
 NAV = {"index": "Index", "blog": "Blog", "metadata": "Metadata", "access": "Local access", "trust": "Trust", "methods": "Methods",
        "requests.csv": "Requests", "changes": "Changes", "contributing": "Contribute"}

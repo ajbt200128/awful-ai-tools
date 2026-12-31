@@ -26,6 +26,24 @@ Selected map keys from =terminalEnvMetadata= follow. The numbers locate referenc
 46883248  cols_bucket        46883468  rows_bucket
 #+end_example
 
+* Which editor launched the terminal
+The =terminal_emulator= field can identify a competing editor. The CLI checks environment variables in order and uses a fixed label for the first match. These entries require only a nonempty value. The Cursor entry returns =cursor= without copying the trace ID into this field.
+
+#+name: terminal-editor-table
+#+begin_example
+Table row    Environment marker       Label
+312163648    CURSOR_TRACE_ID          cursor
+312163696    WINDSURF_IPC_HOOK        windsurf
+312163744    ZED_TERM                 zed
+312163792    VSCODE_INJECTION         vscode
+312163840    VSCODE_IPC_HOOK_CLI      vscode
+312163888    VSCODE_GIT_IPC_HANDLE    vscode
+#+end_example
+
+=RecordTerminalEnv= passes =os.Getenv= at 46883972–46883980 through the function pointer at 262768264. The metadata builder calls =detectTerminalEmulator= at 46881100. After a JetBrains check, the detector loads a 51-entry table at 46877192–46877200. The slice at 311190304 points to 312163552. Each 48-byte row holds three Go strings for the variable, an optional required value and the label. The lookup and match loop runs at 46877232–46877360. The builder stores the result at 46881512–46881572.
+
+These markers can be set without installing the editors. We traced the labels into the startup recorder, before redaction. We did not observe the request body.
+
 * Print mode
 The CLI records whether the user skipped permission checks. The =print_mode_invoked= event also describes the selected model and how the CLI received its input. We found no prompt text in this map.
 

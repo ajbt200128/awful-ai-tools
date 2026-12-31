@@ -91,6 +91,25 @@ With usage statistics off, explicitly enabling the exporter sent the installatio
 
 In a separate test with a [[https://geminicli.com/docs/cli/telemetry/][user-configured collector]], setting =GEMINI_TELEMETRY_LOG_PROMPTS=false= still left a prompt passed via =-p= in =process.command_args=. Supplying the text over stdin removed it from logs, metrics and traces. [[file:../opt-outs.md::66][Collector results]].
 
+* Editor names on two requests
+We set =TERM_PROGRAM=vscode= and supplied an invented =CURSOR_TRACE_ID=. All three Clearcut events named Cursor. Turning off usage statistics stopped those requests. The model request still named Cursor in its =User-Agent= header. Neither the recorded bodies nor the model headers contained the invented trace ID.
+
+#+name: editor-names
+#+begin_example
+Environment marker       Controls  Clearcut key 39  Events  Model User-Agent label
+CURSOR_TRACE_ID          default   cursor                3  cursor
+CURSOR_TRACE_ID          off       absent                0  cursor
+CURSOR_TRACE_ID          strict    absent                0  cursor
+__COG_BASHRC_SOURCED     default   devin                 3  devin
+REPLIT_USER              default   replit                3  replit
+#+end_example
+
+Removing =TERM_PROGRAM= and keeping only the Cursor marker changed key 39 to =SURFACE_NOT_SET= in all three default events. The model header kept =cursor=. These are environment checks. No editor needed to be running or connected. All [[file:../experiments/gemini_surface.py][six API-key tests]] used the [[file:../methods.org::*Background requests][local receiver]].
+
+=python3 -B experiments/gemini_surface.py /path/to/archives=
+
+In the core archive, =dist/src/ide/detect-ide.js= lines 40–80 map environment variables to product names. The Clearcut logger calls this detector for =TERM_PROGRAM=vscode= after checking for a surface override, Cloud Shell and GitHub (=dist/src/telemetry/clearcut-logger/clearcut-logger.js=, 91–107, 226–231 and 289–302). The model header uses a separate detector in =dist/src/utils/surface.js= lines 19–46. The API-key client builds the header before checking usage statistics in =dist/src/core/contentGenerator.js= lines 152–185 and 218–225.
+
 * What the IDE detector reads
 Gemini CLI [[https://geminicli.com/docs/ide-integration/][offers to connect to a supported editor]]. Interactive startup runs the detector even with IDE mode off. In =package/bundle/interactiveCli-JLP5VG35.js=, lines 35121–35133 call =IdeClient.getInstance()= before checking IDE mode. In the core archive, =dist/src/ide/ide-client.js= lines 53–65 call =getIdeProcessInfo()=, then look up local companion configuration by PID.
 
