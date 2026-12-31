@@ -4,7 +4,143 @@
 
 Cursor 3.24.9 and 3.36.19 can read Claude Code and Codex prompt histories once an hour. With No Storage selected, the analytics client queued session IDs, timestamps and prompt lengths from our invented histories. We found no prompt text in those events. We stopped at a mock batch client.
 
-We [[file:../changes.org][could not find the same reader in 3.37.9]] for Linux. The separate process monitor is still there. Unless specified, the Windows probe and header tests below cover 3.36.19.
+We [[file:../changes.org][could not find the same reader in 3.37.9]] for Linux. That build still reports which coding tools it finds and which ones it recognizes in the terminal. A separate edit-history feature can include source text when Privacy Mode is off. Unless specified, the Windows probe and header tests below cover 3.36.19.
+
+* Which coding tools are installed
+In Linux 3.37.9, Cursor looks for five commands and one application at the =Eventually= startup phase. Each match produced a distinct event at our substitute for =AnalyticsService.Batch=. The event name alone identifies the tool.
+
+#+name: installed-tools
+#+begin_example
+Lookup       Event       Properties
+codex        env_cx      {}
+claude       env_ac      {}
+amp          env_az      {}
+gemini       env_gl      {}
+agent        env_agent   {}
+Antigravity  env_ag      {}
+#+end_example
+
+The Linux lookup uses the shell search path plus =~/.local/bin= and checks =/opt/Antigravity= separately. A matching file can suffice. This does not prove who made a program, that it can run or that the user ran it. The =cli_install_ad= experiment lookup comes after the command events. We found no feature check before these lookups in the startup contribution.
+
+With No Storage selected, the events kept the same stored =anonymousId= with Private Inference both on and off. The test supplied positive or negative lookup results. It inspected no installed software.
+
+** Server configuration and in-app ads
+Cursor saves the status of =claude=, =codex= and =agent= under =cliDetectionStatus=. Two signed-in requests use that record. With only Codex detected, our substitute clients received these fields.
+
+#+name: alternative-cli
+#+begin_example
+ServerConfigService.GetServerConfig   telemEnabled=false   skipInAppAd=true
+InAppAdService.GetNotices             includeAds=true
+
+Both   devEnvironment.hasAlternativeCli=true
+       devEnvironment.hasCursorAgentCli=false
+#+end_example
+
+Claude alone produced the same result. With only Amp and Gemini, both flags were false. The first flag combines Claude and Codex. It cannot distinguish the two. The configuration request included it even with the edit-history telemetry flag set to false.
+
+The IDE’s notices poll needs an ad context provider, authentication and an ad check due. A second poll within five minutes of a successful ad check omitted the environment. The unauthenticated request builder takes only the surface. A request before the first scan finishes may have no record or an older record. We did not establish delivery or how the service selects ads.
+
+* Terminal activity and transcripts
+The integrated terminal checks detected command lines for =claude=, =codex=, =amp=, =gemini= and =agent= or =agent-cli=. The check uses regular expressions. A match does not establish that the program started successfully. Even with the =terminal_agent_integration= experiment disabled, a synthetic Codex command produced both events below. Claude produced the same pair with a different tool name.
+
+#+name: terminal-tool-events
+#+begin_example
+terminal.cli_tool_executed        {"tool":"codex","isAgentTerminal":false}
+terminal.external_agent_detected  {"tool":"codex","isAgentTerminal":false}
+#+end_example
+
+The experiment falls back to off. Enabling it let a separate watcher read session files for Claude Code and Codex. A command with arguments can start the watcher immediately. A bare command waits for terminal input. The watcher looks under =~/.claude/projects/<working-directory-key>= or =~/.codex/sessions=, selects a candidate by time and reads up to the last MiB of its JSONL. The Codex search can span projects. A time match can be ambiguous.
+
+We gave each watcher one recent transcript. Its final reply or completion marker changed the status at our mock batch client.
+
+#+name: terminal-transcript-events
+#+begin_example
+terminal.external_agent_status_changed
+{"tool":"codex","state":"responding","hasTranscript":false}
+{"tool":"codex","state":"waiting_for_user","hasTranscript":true}
+#+end_example
+
+No command argument, transcript path or prompt marker appeared in these batches. We used No Storage throughout and tested both Private Inference settings. We supplied the experiment result, invoked the scheduled scan manually and substituted terminal, file and account services.
+
+** Git details in the same analytics queue
+The analytics client separately requests Git metadata on initialization. With No Storage selected and Private Inference off, =client.git_telemetry_started= kept our synthetic =git_branch=, =git_commit=, =git_repo_name=, =git_repo_owner= and =git_primary_branch=. Private Inference stripped all five properties. Neither case included file contents. The test supplied a ready Git provider. The client waits up to 30 seconds for one.
+
+The relevant gate starts with =!e=, where =e= is the build flag =localMode=. This release sets it to false. That lets the event through both at initialization and at flush, regardless of the account enum in this check.
+
+** Verify the 3.37.9 events and requests
+These are byte offsets in =out/vs/workbench/workbench.desktop.main.js= unless noted. The [[file:../experiments/cursor_presence.mjs][offline comparison]] runs 20 cases with in-memory storage, message containers and mock clients. Run with Node 24 and networking disabled.
+
+#+name: tool-presence-offsets
+#+begin_example
+  791849   out/main.js, path search
+ 2854915   out/main.js, shell paths and application check
+33890690   Startup inspection, event table at 33892367
+33105428   Cached record and two-flag mapper
+33103336   GetServerConfig, periodic refresh at 33100628
+23011055   GetNotices builder, poll at 23016398
+29317065   Command patterns, experiment at 29317486, fallback at 5703453
+29331471   Command events before the gate, second event at 29337534
+29317591   Transcript providers, selection at 29322680, read at 29327517
+29333147   Status event
+  395963   Build flags
+24749585   Git gate, startup call at 24750312, fields at 24751461
+ 2209942   out/vs/workbench/api/node/extensionHostProcess.js, Git bridge
+ 1530117   extensions/cursor-retrieval/dist/main.js, Git provider
+24743148   Private Inference property filter
+24745555   Stored ID, queue and flush at 24747540
+24752247   Event builder, send check at 24753824
+#+end_example
+
+=node experiments/cursor_presence.mjs /path/to/workbench.desktop.main.js=
+
+* Source text in edit history
+Cursor 3.37.9 for Linux can include the output of a terminal command and a file’s existing text in a separate =AiService.CppAppend= request. We supplied =git diff= and an invented patch as the integrated terminal’s command and output. The tracker did not run Git. We also supplied an editor-change event for an existing file without editing it or submitting a prompt.
+
+With Privacy Mode and Private Inference off and the server status set to on, the mock client received three appends. Each carried one of these values in =startingModelValue=.
+
+#+name: edit-history-contents
+#+begin_example
+Terminal command       git diff
+Terminal output        Entire fixture patch, including removed and added lines
+Editor change          Entire fixture file, with relative path and file URI
+#+end_example
+
+The terminal listener takes the first million JavaScript string units of the command and the last million of the available output. The bundled redactor replaces certain credential patterns. It left the test patch intact. Output depends on what the terminal’s command detection can supply. This test says nothing about unshown changes elsewhere in a repository.
+
+Editor focus or a model change can generate the editor event. For a small eligible file the tracker reads the text buffer with =getValue()=. It has size and filename checks, including exclusions for the starting text of files named =.env= or ending in =.pem=. An edit can separately add changed text and ranges.
+
+** When it can leave
+Cursor [[https://cursor.com/data-use][discloses]] that it may store and use code and editor actions for training when Privacy Mode is off. In our test the available text included terminal output as well as the open file.
+
+The workbench checks the effective Privacy Mode setting and server enablement. The extension checks Private Inference, Privacy Mode and =CppEditHistoryStatus= before calling =CppAppend=. The other seven combinations of the two privacy switches and server status produced no append. These are synthetic switch values. The real client can couple the settings. Private Inference also turns on effective Privacy Mode.
+
+The [[file:../experiments/cursor_edit_history.mjs][offline test]] ran the shipped terminal listeners, redactor, tracker, flush and extension send checks. We forced a flush and passed field containers through the serialization and extension-host boundaries. The real client serializes an edit-history message into =CppAppendRequest.changes=. We did not observe bytes on the wire, measure live enrollment or test retention.
+
+#+name: edit-history-offsets
+#+begin_example
+out/vs/workbench/workbench.desktop.main.js
+31144708   Effective Privacy Mode
+33287547   Startup status poll, enablement at 33283357 and 33292004
+33285170   Terminal listeners, command at 33285703 and output at 33286130
+33266598   Terminal text snapshot
+33303715   Editor focus and model change listeners
+ 7496328   Editor event, tracker at 33270717
+33266015   Starting file text, exclusions at 33293667
+33268799   Changes, flush at 33262008, serialization at 33259782
+17532905   Extension-host bridge
+
+out/vs/workbench/api/node/extensionHostProcess.js
+  836443   Chunk forwarding to cursor-retrieval, redaction at 836655
+
+extensions/cursor-always-local/dist/main.js
+  910244   Outer and inner request schemas
+  991887   Private Inference feature list
+  993615   Redaction patterns, application at 997689
+  995748   Send checks and CppAppend, chunk receiver at 996786
+ 1005996   Provider ID, registration at 995616
+#+end_example
+
+=node experiments/cursor_edit_history.mjs /path/to/workbench.desktop.main.js /path/to/extensions/cursor-always-local/dist/main.js=
 
 * Other tools’ histories
 We checked [[https://forum.cursor.com/t/cursor-3-24-9-reads-claude-and-codex-history-files-every-hour-and-queues-ex-hs2-analytics-events-where-is-this-disclosed-and-how-is-it-turned-off/174299][a report on Cursor’s forum]] against the macOS and Linux packages for 3.24.9. Their =out/vs/workbench/workbench.desktop.main.js= files are identical. The job is still in 3.36.19. We tested that version’s Linux bundle, which also [[file:../desktop-review.md::42][matches the Windows workbench]].
