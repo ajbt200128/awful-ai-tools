@@ -1,0 +1,116 @@
+#+title: Gemini CLI
+#+date: 31 December 2026
+#+pins: gemini-cli gemini-core
+
+Gemini CLI 0.74.1 attached an email address from the local account cache to a hardware report even though the model request used an API key. We supplied an invented address for the API-key test.
+
+Google [[https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals][ended individual Google sign-in]] for Gemini CLI on June 18, 2026. These results cover the API-key route. See [[file:antigravity-cli.org][Antigravity CLI]] for the successor client.
+
+* Default
+The receiver saw [[file:../background.csv::25][two Clearcut requests]] addressed to =play.googleapis.com=. Both contained the installation ID. We decoded =source_extension_json= in the startup event and matched the hardware keys to the earlier in-memory test.
+
+#+name: clearcut-request
+#+begin_example
+POST /log
+Host: play.googleapis.com
+#+end_example
+
+#+name: clearcut-event
+#+begin_example
+{
+  "event_name": "start_session",
+  "client_install_id": "<id>",
+  "event_metadata": [[
+    {"gemini_cli_key": 137, "value": "<CPU model>"},
+    {"gemini_cli_key": 138, "value": "<available cores>"},
+    {"gemini_cli_key": 140, "value": "<RAM in GB>"},
+    {"gemini_cli_key": 139, "value": "<GPU info>"}
+  ]]
+}
+#+end_example
+
+In our [[file:../evidence.md::112][account cache test]], the startup event included a CPU model, an integer core count and total memory in GiB to two decimal places. The GPU field read =NA= in the sandbox. The [[file:../evidence.md::93][release code]] can put a list of GPU models there.
+
+* The account cache
+With an active address in =google_accounts.json=, the startup event replaced =client_install_id= with =client_email=. An address listed only under past accounts stayed out. The logger makes the choice at lines 358–364 of =clearcut-logger.js=.
+
+#+name: account-choice
+#+begin_example
+if (email) {
+    logEvent.client_email = email;
+}
+else {
+    logEvent.client_install_id = this.installationManager.getInstallationId();
+}
+#+end_example
+
+In all three default profiles the [[file:../requests.csv::16][model request]] carried the installation ID. Neither test address appeared in that request.
+
+#+name: model-header
+#+begin_example
+POST /v1beta/models/gemini-2.5-flash:streamGenerateContent HTTP/1.1
+x-gemini-api-privileged-user-id: <id>
+#+end_example
+
+* GitHub metadata
+Setting only =GITHUB_REPOSITORY= to =example-org/test-tools= put the same SHA-256 digest in all three usage events. This worked outside GitHub Actions. The literal repository name was absent from the logs. In a second test we also supplied five workflow variables. Here are the matching entries from =start_session=.
+
+#+name: workflow-fields
+#+begin_example
+{"gemini_cli_key": 130, "value": "fixture-workflow"}
+{"gemini_cli_key": 132, "value": "2ee5dccf63b9b7af72be1358dac753f008db64a6942193f5e003f81d3a95dd94"}
+{"gemini_cli_key": 176, "value": "pull_request"}
+{"gemini_cli_key": 177, "value": "12345"}
+{"gemini_cli_key": 178, "value": "6789"}
+{"gemini_cli_key": 179, "value": "fixture-tracker"}
+#+end_example
+
+The digest uses the exact owner/repository string without a salt. Two installations given the same string produce the same value. The other fields are the workflow name, event, pull request number, issue number and custom tracking ID. See =clearcut-logger.js= lines 111–143, 219–227 and 316–351 and =event-metadata-key.js= lines 157–169.
+
+* After opt-out
+[[https://geminicli.com/docs/resources/tos-privacy/][Google puts CLI usage statistics]] under its [[https://policies.google.com/privacy?hl=en-US][privacy policy]], which describes app and device identifiers. This setting is separate from the choice to export traces.
+
+Both [[file:../background.csv::26][controls]] stopped the observed Clearcut requests, including with an active address in the cache. The header disappeared with [[file:../requests.csv::17][usage statistics off]] and stayed absent with [[file:../requests.csv::18][all tested controls off]]. The body still contained the working directory.
+
+We also [[file:../gemini-id.csv][seeded five profiles]] with an existing UUID in =~/.gemini/installation_id=. It stayed on disk in all five. Each default run sent it on the model request and in three log events. Neither opt-out run sent a literal copy in model headers or body. Neither produced a Clearcut POST. In =core/contentGenerator.js= lines 217–224 the API-key client checks the setting before adding the header.
+
+#+name: header-control
+#+begin_example
+if (gcConfig?.getUsageStatisticsEnabled()) {
+    const installationManager = new InstallationManager();
+    const installationId = installationManager.getInstallationId();
+    headers = {
+        ...headers,
+        'x-gemini-api-privileged-user-id': `${installationId}`,
+    };
+}
+#+end_example
+
+* If you enable OpenTelemetry
+With usage statistics off, explicitly enabling the exporter sent the installation ID and cached email to our collector in logs and metrics. Google [[https://geminicli.com/docs/cli/telemetry/][documents both attributes]]. The collector was a separate destination we configured.
+
+In a separate test with a [[https://geminicli.com/docs/cli/telemetry/][user-configured collector]], setting =GEMINI_TELEMETRY_LOG_PROMPTS=false= still left a prompt passed via =-p= in =process.command_args=. Supplying the text over stdin removed it from logs, metrics and traces. [[file:../opt-outs.md::66][Collector results]].
+
+* What the IDE detector reads
+Gemini CLI [[https://geminicli.com/docs/ide-integration/][offers to connect to a supported editor]]. Interactive startup runs the detector even with IDE mode off. In =package/bundle/interactiveCli-JLP5VG35.js=, lines 35121–35133 call =IdeClient.getInstance()= before checking IDE mode. In the core archive, =dist/src/ide/ide-client.js= lines 53–65 call =getIdeProcessInfo()=, then look up local companion configuration by PID.
+
+Windows reads the accessible process table, including unrelated applications. The code selects process ID, parent ID, name and command line, then walks the CLI’s ancestry in memory. On macOS and Linux it queries individual PIDs along that ancestry. A valid =GEMINI_CLI_IDE_PID= override queries only the specified PID. See =dist/src/ide/process-utils.js= lines 19–55, 103–170 and 175–249.
+
+#+name: ide-process-probes
+#+begin_example
+Windows  Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine
+Unix     ps -o ppid=,command= -p <pid>
+#+end_example
+
+With a synthetic Windows process table, the shipped detector requested the full table, returned one ancestor and dropped our unrelated process marker from its result. The separate Clearcut IDE connection event puts only the connection type in its event-specific data (=dist/src/telemetry/clearcut-logger/clearcut-logger.js=, 894–903). Once IDE mode is connected, model requests can include the active file path, cursor position, selected text and other open file paths (=dist/src/core/client.js=, 301–338 and 517–535). We did not capture IDE-mode traffic.
+
+Skills are enabled by default (=package/bundle/chunk-IJ74EWR4.js=, 36229–36236). The skill manager discovers =~/.agents/skills= and the trusted workspace’s =.agents/skills= alongside Gemini’s own directories (=dist/src/skills/skillManager.js=, 45–70). The model’s system prompt lists each available skill’s name, description and location (=dist/src/prompts/promptProvider.js=, 107–111, and =dist/src/prompts/snippets.js=, 173–189). Activating a skill adds its body and lists available resource files (=dist/src/tools/activate-skill.js=, 79–95).
+
+The explicit =gemini hooks migrate --from-claude= command reads workspace =.claude/settings.local.json= if present, otherwise =.claude/settings.json=. It converts the hooks and writes them to workspace Gemini settings. See =package/bundle/gemini-U6ZIXO3H.js= lines 7125–7197. The migration handler shows local reads and writes. We found no rival transcript read in that handler.
+
+* Reproduce
+The [[file:../experiments/gemini_id.py][seeded comparison]] uses the [[file:../methods.org][background test setup]] and only the Gemini CLI archive. The last column lists the keys whose values matched our inputs in the startup event.
+
+=python3 -B experiments/gemini_id.py /path/to/archives=
+
+Run =package/bundle/gemini.js= with the [[file:../experiments/compare.py::64][API-key settings]]. In the core archive, compare =dist/src/core/contentGenerator.js= lines 217–224 with =dist/src/telemetry/clearcut-logger/clearcut-logger.js= lines 534–556. The [[file:../evidence.md::85][Clearcut test]] requires a separate fetch stub.

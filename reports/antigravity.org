@@ -1,0 +1,136 @@
+#+title: Google Antigravity IDE
+#+date: 31 December 2026
+#+pins: antigravity-ide antigravity-ide-mac
+
+Antigravity IDE 2.10.0 marked an editor startup report as redacted and kept the machine ID. We decoded requests in memory on the Linux x64 and macOS arm64 builds. We supplied the ID and account settings. No request reached Google.
+
+* What the switch changes
+Google [[https://antigravity.google/docs/settings/][describes Enable Telemetry]] as sharing interactions to improve its products and models. Its [[https://antigravity.google/terms/][terms]] cover usage metadata. The IDE explicitly tells users whose plan forces the switch off that it still counts feature use and active users. The rating turns on the stable identifier in those reports.
+
+In =out/vs/workbench/workbench.desktop.main.js=, byte 11913725 contains that notice. At 11965312, the settings handler reads back the account preference and sets =disableTelemetry= to its inverse. At 27218263, the editor reports how long it took to restore the workbench.
+
+#+name: editor-restore
+#+begin_example
+this._analyticsService.fireEvent("workbench_editor_restore",
+  v8({durationMs:e.duration,extra:{isSsh:String(this._isSsh)}},"no user data"))
+#+end_example
+
+The workbench forwards the event at byte 26910693. In =out/main.js=, byte 12626111 adds the stored ID. Byte 12627598 checks both ways to disable collection. The redaction switch at 12627109 leaves the analytics fields alone.
+
+#+name: redaction
+#+begin_example
+const i=this._stateService.getItem(Ave);
+i&&r.push(Kt(N2,{key:"machineId",value:i}))
+
+r=n.disableTelemetry||n.userDataCollectionForceDisabled
+
+redactUserData(t){switch(t.case){
+case"analyticsEventMetadata":break;
+#+end_example
+
+=Ave= names =telemetry.machineId= at byte 672637. Startup reads the saved value and stores the result at 12385765 and 12386259. Without one, the Linux code hashes an eligible MAC address with SHA-256 or falls back to a UUID (845494–846077). The [[file:../experiments/mac_ids.mjs][Linux ID generator]] produced the same hash as Cursor and VS Code for our test adapter.
+
+* Inside the upload
+We ran the shipped event builder, redaction code and protobuf serializer. The test supplied a second event with one sensitive field to check that redaction ran. The upload code at byte 12628329 passed both events to a substitute for =fetch=. We supplied the [[file:../metadata.org][test MAC hash]] as the saved ID. The raw address was absent from the serialized body. These are selected fields from the Linux body with =disableTelemetry= set.
+
+#+name: clearcut
+#+begin_example
+POST https://play.googleapis.com/log
+Content-Type: application/octet-stream
+
+isRedacted = true
+analyticsEventMetadata.eventType = "workbench_editor_restore"
+extra = {isSsh: "false", os: "linux", osVersion: "fixture",
+         osArch: "x64", machineId: "<SHA-256 of test MAC>", durationMs: "12"}
+#+end_example
+
+#+name: comparison
+#+begin_example
+flag                            isRedacted  MAC hash  sensitive fields
+neither                         false       yes       1
+disableTelemetry                true        yes       0
+userDataCollectionForceDisabled true        yes       0
+#+end_example
+
+* What happens to queued events
+We submitted an invented =sensitiveData= field while reporting was enabled. The transport returned HTTP 503 at shutdown. We then restarted the analytics service with =disableTelemetry=true= and the same simulated storage. Its first automatic retry still contained the field. A new event submitted after the switch lost that field.
+
+#+name: retry
+#+begin_example
+                           isRedacted   sensitiveData
+Before shutdown            false        private="queued"
+Automatic retry            false        private="queued"
+Next batch, old event      false        private="queued"
+Next batch, new event      true         []
+#+end_example
+
+Both builds serialize each event before queuing it (byte 12627820). Shutdown saves undelivered events (12630576). Startup restores the buffer (12628131) and can immediately retry it (12630029). The uploader reads the stored bytes at 12628329.
+
+#+name: queue
+#+begin_example
+source_extension_base64:aOn(bre(snt,t))
+sourceExtension:new Uint8Array(sOn(l.source_extension_base64))
+#+end_example
+
+* A URL and an error message
+On Linux we repeated the test with three events before and three after the switch. We used =https://example.invalid/fixture= in the workbench’s Drive failure fields and passed a synthetic JavaScript error through its error builder. We tested both a switch before the first flush and a restart after HTTP 503. The three old event payloads on restart matched the originals byte for byte.
+
+#+name: mixed-batch
+#+begin_example
+Field                        Queued before opt-out    Created after
+isRedacted                   false                    true
+editor.extra.machineId       fixture-id               fixture-id
+drive.nonSensitiveData       reason=permission-denied reason=permission-denied
+drive.sensitiveData          url=<fixture URL>        []
+errorTrace.fullStderr        offline-example-10727    ""
+errorTrace.stacktrace        contains marker          contains marker
+#+end_example
+
+The error message survived in a second field even on a newly redacted event. In =out/vs/workbench/workbench.desktop.main.js= the helper at 11360938 copies both =Error.message= and =Error.stack=. In this runtime the first stack line included the message. The Drive event at 11800316 labels the URL sensitive. These are the relevant branches in =main.js= at 12627109.
+
+#+name: error-fields
+#+begin_example
+case"errorTraceMetadata":t.value.errorTrace&&(t.value.errorTrace.fullStderr="");break;
+case"observabilityData":t.value.sensitiveData&&(t.value.sensitiveData=[]);break;
+#+end_example
+
+The test measures the service in isolation. We do not know whether the full IDE clears its queue on an account change or which messages reach Google.
+
+* VS Code recents and browser launch diagnostics
+When the empty-workspace Welcome view has no Antigravity workspace history, it automatically calls =antigravity.importVSCodeRecentWorkspaces= and displays the returned folder paths. Both builds call the command in =out/vs/workbench/workbench.desktop.main.js= at byte 17719024 and pass =recentFolderSource= and =recentFolderCount= to the Welcome analytics action at 17719684. The folder paths are used in the view. This action call does not include those paths.
+
+The IDE can also discover MCP settings from Claude Desktop and Cursor. In the same bundle, byte 22274503 declares =chat.mcp.discovery.enabled= with every external source off by default. The adapters at 22304324–22304991 and 22308788 name the Claude Desktop file and the global and workspace Cursor =mcp.json= files. With discovery enabled for a source, the watcher reads and parses its file locally at 22305762. The separate =chat.useClaudeSkills= switch defaults to off at 22276639. It enables reads of home and workspace =.claude/skills/*/SKILL.md= at 21817918 and 21829090.
+
+A browser launch failure triggers a separate process probe in both builds’ =out/main.js= at bytes 12746741–12749079. The code looks up the configured debugging port and browser processes, including matches the IDE did not launch. It builds a =BROWSER_LAUNCH_FAILURE_DIAGNOSTICS= event with the probe output, extracted debugging ports and user-data-directory arguments, and the IDE’s attempted launch command marked sensitive. Chrome installation and user-data-directory policy errors use a shorter path without these probes.
+
+#+name: browser-process-probe
+#+begin_example
+macOS and Linux   pgrep -fl "chrome|chromium"
+Windows           tasklist /FI "IMAGENAME eq chrome.exe" /V
+Probe fields      port_scan_output, _chrome_processes, _running_cdp_ports,
+                  _running_user_data_dirs, _launch_command
+#+end_example
+
+We [[file:../experiments/antigravity.mjs][simulated a failure]] in the Linux launch method. The following values came from the decoded upload body with neither flag set. All inputs were invented.
+
+#+name: browser-process-fields
+#+begin_example
+port_scan_output         319
+_chrome_processes        319 chrome --remote-debugging-port=9222 --user-data-dir=/fixture/marker
+_running_cdp_ports       --remote-debugging-port=9222
+_running_user_data_dirs  --user-data-dir=/fixture/marker
+_launch_command          chrome --fixture-marker
+#+end_example
+
+With either =disableTelemetry= or =userDataCollectionForceDisabled= set, the builder still called both probes. The redactor at 12627109 removed all sensitive fields from the new event. An event already serialized can survive a later opt-out as shown above. We did not query real processes or observe delivery to Google.
+
+* Reproduce
+Verify the archive below. On Linux extract =Antigravity IDE/resources/app/out/main.js=. On macOS mount the image read-only and use =Antigravity IDE.app/Contents/Resources/app/out/main.js=. Run the [[file:../experiments/antigravity.mjs][offline test]] with Node 24 in an isolated directory with networking disabled.
+
+=node experiments/antigravity.mjs /path/to/out/main.js=
+
+For the three-event test, supply both Linux files.
+
+=node experiments/antigravity.mjs /path/to/out/main.js /path/to/out/vs/workbench/workbench.desktop.main.js=
+
+The script checks the member digest before executing selected byte ranges. It runs the shipped analytics service with simulated account state, storage, timers and an unsigned transport. The first row sets neither flag. The full macOS app did not initialize a profile in our sandbox. We did not measure account defaults, signed-in IDE traffic or server retention.

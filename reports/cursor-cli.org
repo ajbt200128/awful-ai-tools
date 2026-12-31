@@ -1,0 +1,125 @@
+#+title: Cursor CLI
+#+date: 31 December 2026
+#+pins: cursor-cli-mac cursor-cli-win
+
+One signed-in request in Cursor CLI 2026.12.23-045d656 generated three event batches and three log uploads. All six returned HTTP 200. The client sent =x-ghost-mode: false=. We have no live comparison with that flag set to true.
+
+* One turn on macOS
+We ran the CLI in ask mode in an empty directory with the automatic model selection. The request asked for a two-letter reply without tools. The CLI exited successfully. These are selected request headers and literal field names, grouped by method.
+
+#+name: signed-turn
+#+begin_example
+Method         Calls   Time zone   x-cursor-checksum   HTTP 200
+Run                1   present     absent              unchecked
+TrackEvents        3   present     absent              3
+SubmitLogs         3   present     absent              3
+#+end_example
+
+#+name: signed-fields
+#+begin_example
+TrackEvents    cli_version   release_date   terminal_program
+               shell         is_ssh         os_platform
+               os_arch       color_support  is_ci
+               stdout_is_tty stdin_is_tty   surface
+SubmitLogs     client.type   client.env
+#+end_example
+
+Three event chunks contained the first set of names. The first also contained =cli.launch= and =stderr_is_tty=. The last contained =cli.session.end=. We did not test the model body for an identifier. Absence of one header leaves other identifiers unresolved.
+
+* The privacy flag and the error reporter
+[[https://cursor.com/data-use][Cursor’s privacy commitments]] cover training and retention. In =dist-package/index.js=, the CLI maps both =NO_STORAGE= and =NO_TRAINING= to the same request flag. The error reporter distinguishes them.
+
+#+name: privacy-flags
+#+begin_example
+// Account mode to ghost mode, byte 2561601
+w===0||w===1||w===2
+
+// Error reporting gate for an external user, byte 2501173
+function us(Q){return!(Q===void 0||Q===0||Q===1)}
+#+end_example
+
+We passed synthetic account settings to the bundled functions. The ordinary event builder retained the shell field in all four cases. In three cases the Sentry initializer received the test user ID. The initializer configures future error reports. We did not observe an error upload.
+
+#+name: synthetic-modes
+#+begin_example
+Account mode                       Ghost   Shell   ID in error scope
+1  NO_STORAGE                      true    yes     no
+2  NO_TRAINING                     true    yes     yes
+3  USAGE_DATA_TRAINING_ALLOWED      false   yes     yes
+4  USAGE_CODEBASE_TRAINING_ALLOWED  false   yes     yes
+#+end_example
+
+The enum starts at byte 10028695. The initializer at 2501904 can set user, team and authentication-provider IDs. The event builder at 1854551 adds terminal fields from 2754857. The header builder reads the cached flag at 1989121 and adds the time zone at 1989560. The analytics transport uses this builder at 1993949.
+
+* When the dashboard changes first
+The header builder starts a privacy refresh at byte 1988885. It can read the old setting before the dashboard replies. By default, the refresh code (2561465–2563098) checks a cache up to an hour old on a one-in-ten sample. An older entry triggers a lookup every time.
+
+#+name: refresh
+#+begin_example
+J=d(w.configProvider),x=!J||E-J.updatedAt>C,O=Math.floor(Math.random()*T)===0;
+if(!(!J||x||O))return;
+#+end_example
+
+We put mode 4 in a synthetic cache and had a mock dashboard return mode 1 after the first header was built. We tried all ten sampling buckets. The last column shows what the header builder read after the lookup finished or was skipped.
+
+#+name: cache
+#+begin_example
+Cache age     Lookup                 First flag   Next flag
+1 minute      skipped (9 buckets)    false        false
+1 minute      success (1 bucket)     false        true
+1 h + 1 ms    success                false        true
+1 h + 1 ms    error                  false        false
+#+end_example
+
+This is a timing test. It leaves open how quickly a real account change reaches the CLI and which setting the server enforces. A live comparison needs to check the outgoing flag on each request.
+
+* The launch buffer
+The CLI queues =cli.launch= before loading its configuration. In =dist-package/index.js= at byte 1912581 the next marker is =WILL_LOAD_CONFIG=.
+
+#+name: launch-timing
+#+begin_example
+(0,C.sx)("cli.launch",{stderr_is_tty:(0,Se.Hn)(process.stderr.isTTY)}),
+performance.mark(Ct.Yv.WILL_LOAD_CONFIG)
+#+end_example
+
+We ran the shipped analytics module and protobuf classes with a synthetic terminal and a substitute for =trackEvents=. The first flush had no token. After we supplied a dummy token, a second flush delivered the earlier launch event to the substitute. We decoded the serialized request.
+
+#+name: launch-buffer
+#+begin_example
+Flush       Calls   Event       shell     is_ssh
+No token      0
+Test token    1     cli.launch  fixture   false
+#+end_example
+
+The token check starts at 1851729. The no-token branch retains the event. The call at 1852491 passes the batch to the client. This test covers one process. It does not establish that signing in on a later launch uploads earlier activity, or that the service receives these fields with Privacy Mode on.
+
+* Files from other coding assistants
+The CLI’s workspace setup enables discovery of =CLAUDE.md= and =CLAUDE.local.md= in the working directory and its ancestors, =.claude/agents= in the workspace and skills under =.claude/skills=, =.codex/skills=, =.grok/skills= and =.agents/skills= in the workspace and home directory. The headless command loader also looks in =.claude/commands= in the workspace and home directory. The request builder attaches rules, skill entries and custom subagents. The bundle supports lazy rule bodies and stripping skill bodies. See macOS =dist-package/8799.index.js= bytes 70027–70254, =140.index.js= bytes 7713–8338 and =index.js= at 4113338 and 4144885 and in ranges 5310276–5312170, 5350946–5351560, 5385970–5386660 and 5700508–5701331. The Windows setup is in =4098.index.js= near byte 74392, with corresponding path tables in =index.js= near 4260662 and 4301548.
+
+Headless setup loads Claude hook configuration from the home and project =.claude/settings.json= and from project =.claude/settings.local.json=. It parses the hook definitions and can use them at runtime. The separate installed-plugin importer reads =.claude/plugins/installed_plugins.json= and the =enabledPlugins= settings when marketplace plugin imports are enabled. The reviewed loaders use those values for local setup. We did not measure which file contents or hook outputs reached a server. See macOS =4222.index.js= byte 756540, =4587.index.js= bytes 68077–68277 and 71700–73125, =8799.index.js= bytes 72673–73172 and =index.js= bytes 4471406–4472184. Windows has the corresponding hook paths in =8376.index.js= bytes 68076–68276 and the plugin index read in =index.js= at 3430425.
+
+We found a headless-only =--conversation-history-file= option that reads an explicitly supplied file in Cursor’s conversation format. A separate, gated =prune-local-data= command examines the Cursor IDE’s =state.vscdb=, with =VSCODE_USER_DATA_DIR= among the candidate directory overrides. We found no automatic import of another vendor’s conversation histories in the reviewed paths. See macOS =4222.index.js= bytes 7854, 14816 and 21878, and =index.js= bytes 1997387, 5195513 and 5254378. The Windows command and directory override are at =index.js= bytes 485846 and 4146103.
+
+* Process checks
+At startup under a versioned install directory, Cursor checks its install markers and looks up the command name and start time for the PIDs named there. On macOS it asks =ps= for specific PIDs. The Windows branch queries WMI for those IDs. During cleanup of a configured Windows stdio MCP server that remains alive after a grace period, a separate WMI query reads the available process IDs, parent IDs and creation times to identify descendants. Both paths use the results locally in the branches we traced.
+
+#+name: process-lookup-offsets
+#+begin_example
+dist-package/index.js        macOS byte   Windows byte
+Startup marker call             2566479        1039537
+Targeted identity lookup        2725417        1194713
+MCP process table query         6365781        5312741
+#+end_example
+
+The archive also ships a Linux Cursor worker cleanup routine that reads =/proc/<pid>/cmdline= and checks =/proc/<pid>/stat= for children of a recorded worker. It compares the candidate command lines to the expected worker commit and port. See macOS =index.js= bytes 1887530–1888260 and Windows =index.js= bytes 379304–379938. These process findings come from bundle inspection.
+
+* Reproduce
+Verify the macOS archive. Run the [[file:../experiments/cursor.mjs][offline comparison]] with Node 24 and the extracted bundle in an isolated directory with networking disabled. The buffer test replaces the CLI entry point at 11290732 with a reference to its module loader. The flag and buffer tests are separate.
+
+=node experiments/cursor.mjs /path/to/dist-package/index.js=
+
+For the signed-in run we used =-p --mode ask --model auto= in a disposable, trusted directory. We recorded an allowlist of header names from Node’s =http2.client.stream.created=, checked for quoted keys in =undici:request:bodyChunkSent= on the two analytics methods and counted =undici:request:headers= statuses. We retained no request bodies, tokens or account IDs. A key split across chunks can escape this test.
+
+The [[file:../experiments/cursor-fields.cjs][field counter]] reproduces these checks. To observe a run you already intend to make, load it with the bundled Node runtime using =--require /path/to/cursor-fields.cjs= before =dist-package/index.js=. Limit it to that process. The counter prints counts to standard error when the client exits. Body counts refer to matching chunks, not distinct requests. The client itself may retain account history. A new model request can consume quota.
+
+The [[file:../traffic.csv::23][earlier dummy-key test]] stopped before inference. The separate [[file:cursor.org][Cursor IDE]] checksum and Defender paths remain unconfirmed for this CLI. [[file:../evidence.md::59][Bundle offsets]].

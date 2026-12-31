@@ -1,0 +1,23 @@
+#+title: Contribute a finding
+#+date: 31 December 2026
+
+Open an issue for a correction or send a pull request for one client. This project covers U.S. builds and settings.
+
+* What to submit
+- Pin the official download, version, platform, size and SHA-256 in =artifacts.csv=. Resolve source tags to full commit IDs.
+- Describe the default behavior. Distinguish analytics, model requests, authentication and local OS probes. Name any feature gate.
+- Cite the applicable privacy policy and product documentation with the date checked. Link the report from [[file:trust.org][trust.org]]. Check the vendor’s public subprocessor list and which products it covers. Distinguish a configured service, an observed request and any documented forwarding.
+- For a feature that needs an identifier, check how long it lasts, who receives it and whether analytics use the same value. Keep routine requests in the evidence archive.
+- Apply the [[file:methods.org][rating criteria]] to the tested version and route. State whether the finding rests on HTTP, an isolated test, code or documentation. Use =— Pending= if an untested step could change the rating.
+- Repeat with the strongest privacy settings you can test. Give the exact flags, account tier, provider and test date. Mark untested cases.
+- Include a short excerpt. Cite a commit and lines, a bundle member and byte offset, or a redacted request ID and field path. Say whether you observed a request, tested a function or read the source.
+
+* Redaction
+Use a disposable profile, invented inputs and a local receiver. Publish field names, counts and comparison results. Strip tokens, cookies, prompts, paths, device values, hashes of personal identifiers and account details. Never attach raw captures or vendor binaries. Report exploitable bugs privately to the vendor.
+
+* Files
+Start with =reports/pi.org=. Add a row to =README.org= and a column to [[file:metadata.org][metadata.org]]. Use =·= for an open question and =–= only for a field you checked and found absent. Mark indirect evidence with =†=. Keep the title, date and =#+pins= metadata. Give each Org example block a stable lowercase =#+name= so readers can link directly to it. Append rows to the evidence files so existing line citations stay valid.
+
+Use =changes.org= for release comparisons. Cite both builds. Document corrections to published claims on the affected report.
+
+Run =make check= and inspect =public/index.html=. Commit only the sources.

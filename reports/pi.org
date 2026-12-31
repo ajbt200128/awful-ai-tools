@@ -1,0 +1,78 @@
+#+title: Pi
+#+date: 31 December 2026
+#+pins: pi
+
+Pi 1.12.0 ships with analytics off. In [[file:../traffic.csv::20][three launches]] with an OpenAI API key, we found no persistent device ID on model requests.
+
+* Default
+The [[https://docs.earendil.com/pi/latest/settings][analytics preference]] defaults to false in =package/dist/core/settings-defaults.js= at line 30. [[https://pi.dev/privacy][Pi’s privacy policy]] describes its use of technical data.
+
+#+name: analytics-default
+#+begin_example
+enableAnalytics: false,
+#+end_example
+
+Each model request included the full working directory. We observed no other proxy destination in [[file:../evidence.md::27][print mode]].
+
+* Two UUIDs
+The [[file:../evidence.md::81][settings manager]] generates =trackingId= on analytics opt-in. It creates =deviceId= separately for sign-in. Switching analytics off leaves existing IDs in the profile. In =dist/core/settings-manager.js= lines 842–862 the two conditions are independent.
+
+#+name: uuid-choices
+#+begin_example
+if (enabled && !this.globalSettings.trackingId) {
+    this.globalSettings.trackingId = randomUUID();
+
+if (!this.globalSettings.deviceId) {
+    this.globalSettings.deviceId = randomUUID();
+#+end_example
+
+We also checked the explicit bug report path. The settings filter at =dist/core/bug-report.js= lines 51–54 removes both keys. Lines 146–147 apply it to global and project settings. We found no call to =getTrackingId()= outside its definition in the 93 scripts under =dist/bundle/=. A stored ID alone says nothing about delivery.
+
+* What pi.dev learns
+[[https://pi.dev/privacy][Earendil says]] it uses version and catalog requests for basic analytics. A catalog request names the configured provider in its path. Pi uses the version to select a compatible catalog.
+
+We ran the request builders with a mock fetch, a synthetic Node environment and =example= as the provider. Both requests used the same detailed User-Agent. Neither included a tracking ID.
+
+#+name: service-checks
+#+begin_example
+https://pi.dev/api/latest-version
+https://pi.dev/api/models/providers/example?types=chat%2Cimage%2Cclassifier
+User-Agent: pi/1.12.0 (darwin; node/v24.21.0; arm64) pi-coding-agent
+#+end_example
+
+Under =package/dist/=, see =utils/version-check.js= lines 36–47 and =core/remote-catalog-provider.js= lines 63–73. Both use =utils/pi-user-agent.js= line 4. The formatter starts at byte 1745 of =bundle/chunks/chunk-YQYMC4SI.js=.
+
+* Opt-out coverage
+The full client test used defaults. In isolation, =PI_OFFLINE=1= skipped the version check and =allowNetwork=false= skipped the catalog fetch. See =main.js= lines 501–503, =core/model-runtime.js= line 103 and =core/remote-catalog-provider.js= lines 95–109. These controls affect startup services.
+
+* ChatGPT sign-in
+Pi puts an installation UUID in the OpenAI authorization URL before the browser opens. We started sign-in twice in each of two disposable profiles. The UUID survived a restart and an explicit analytics opt-out. A fresh profile produced a different UUID. Neither profile had an analytics tracking ID.
+
+#+name: authorize
+#+begin_example
+auth.openai.com/api/accounts/authorize
+  ext_agent_host_id = urn:uuid:<deviceId from settings.json>
+
+Profile    First launch       Second launch    Same ID
+A          analytics unset    false            yes
+B          false              false            yes
+#+end_example
+
+Run =pi auth login openai --no-browser= in a disposable terminal with =PI_OFFLINE=1=. Compare only the decoded host parameter with =deviceId= in the global settings. Cancel before authorization. Keep the URL private. We blocked outbound connections and observed URL construction only.
+
+=dist/main.js= line 113 supplies the [[file:../evidence.md::81][device ID getter]]. In =dist/bundle/chunks/openai-chatgpt.js= byte 10915 adds the parameter. The rating covers the API-key route.
+
+* Instructions and shared skills
+Pi automatically looks for one context file per directory, beginning with its agent configuration directory and then searching the working directory and its ancestors up to the filesystem root. It tries =AGENTS.override.md= and =AGENTS.md= before =CLAUDE.md=, with uppercase extension variants for the latter two. It puts each selected file’s path and text in the model system prompt. =--no-context-files= skips this branch. See =dist/core/resource-loader.js= lines 129–148, 179–215 and 488–497, and =dist/core/system-prompt.js= lines 26–30 and 103–112.
+
+Pi also discovers =~/.agents/skills= and, in trusted projects, =.agents/skills= from the working directory up to the Git root or filesystem root. It reads the files locally. The initial system prompt lists eligible skill names, descriptions and paths when a reader tool is available. Skill bodies can enter context when invoked. =--no-skills= excludes automatically discovered skills from the resource loader’s skill list, which can still include explicitly supplied paths. See =dist/core/package-manager.js= lines 293–322 and 2199–2240, =dist/core/resource-loader.js= lines 447–451, and =dist/core/skills.js= lines 208–222 and 283–305.
+
+#+name: context-and-skills
+#+begin_example
+Context file   absolute path and text
+Skill listing  name, description and file path
+#+end_example
+
+With synthetic files, the shipped helpers selected the global =CLAUDE.md= and ancestor context, preferred =AGENTS.md= when both existed in one directory, and formatted the skill list without bodies or entries marked =disable-model-invocation=. The test stopped at prompt construction.
+
+The reviewed history paths create or reopen Pi sessions under its own session directory, with explicit file selection available. We found no automatic import of another assistant’s transcripts or process list in these paths. On Linux the WSL detector can read =/proc/version=. The Bun sandbox startup fallback reads =/proc/self/environ= when the process environment is empty. Both are local reads in the reviewed code. See =dist/main.js= lines 351–391, =dist/core/session-manager.js= lines 291–299, =dist/utils/wsl.js= lines 8–20 and =dist/bun/restore-sandbox-env.js= lines 17–34.

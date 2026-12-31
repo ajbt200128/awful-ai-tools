@@ -1,0 +1,23 @@
+client,run,http_requests,prompt_posts,prompt_posts_with_workdir,profile_field_vs_first,matched_local_storage,session_field_vs_first
+Claude Code,first,4,4,4,baseline,yes,baseline
+Claude Code,repeat,4,4,4,same,yes,different
+Claude Code,off,4,4,4,same,yes,different
+Claude Code,fresh,4,4,4,different,yes,different
+Codex CLI,first,8,1,1,baseline,yes,baseline
+Codex CLI,repeat,8,1,1,same,yes,different
+Codex CLI,off,8,1,1,same,yes,different
+Codex CLI,fresh,8,1,1,different,yes,different
+Gemini CLI,first,1,1,1,baseline,yes,n/a
+Gemini CLI,repeat,1,1,1,same,yes,n/a
+Gemini CLI,off,1,1,1,absent,n/a,n/a
+Gemini CLI,fresh,1,1,1,different,yes,n/a
+GitHub Copilot CLI,first,1,1,1,absent,n/a,baseline
+GitHub Copilot CLI,repeat,1,1,1,absent,n/a,different
+GitHub Copilot CLI,fresh,1,1,1,absent,n/a,different
+OpenCode,first,2,2,1,n/a,n/a,baseline
+OpenCode,repeat,2,2,1,n/a,n/a,different
+OpenCode,fresh,2,2,1,n/a,n/a,different
+Pi,first,1,1,1,n/a,n/a,baseline
+Pi,repeat,1,1,1,n/a,n/a,different
+Pi,fresh,1,1,1,n/a,n/a,different
+Cursor CLI,first,1,0,0,absent,n/a,n/a

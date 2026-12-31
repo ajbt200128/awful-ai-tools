@@ -1,0 +1,96 @@
+#+title: OpenCode
+#+date: 31 December 2026
+#+pins: opencode-cli opencode-src
+
+OpenCode 1.19.6 put a stable repository identifier on prompts sent through its own provider routes. The [[file:../evidence.md::26][OpenAI route]] omitted the header. We found no persistent device ID or usage event on that route.
+
+* Default
+The [[https://opencode.ai/legal/privacy-policy][privacy policy]] describes analytics on opencode.ai. The CLI’s [[https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/core/src/observability/otlp.ts#L47-L58][OpenTelemetry exporter]] requires a configured endpoint.
+
+* With background features disabled
+We set these variables to =1=. We saw no additional identifiers in the [[file:../background.csv::31][repeat test]].
+
+#+name: controls
+#+begin_example
+OPENCODE_DISABLE_MODELS_FETCH
+OPENCODE_DISABLE_AUTOUPDATE
+OPENCODE_DISABLE_DEFAULT_PLUGINS
+#+end_example
+
+* What identifies a repository
+The [[https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/opencode/src/session/llm/request.ts#L176-L203][header builder]] adds =x-opencode-project= when the provider name starts with =opencode=. Our local receiver saw the following fields on both the =opencode= and =opencode-go= routes.
+
+#+name: project-request
+#+begin_example
+POST /v1/responses
+x-opencode-project: <project>
+x-opencode-session-id: <session>
+x-opencode-session: <same session>
+x-opencode-request: <request>
+x-opencode-client: <client>
+#+end_example
+
+The [[https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/core/src/project.ts#L65-L120][project resolver]] prefers the origin. It normalizes the host and path, prefixes =git-remote:= and takes a [[https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/core/src/util/hash.ts#L4-L6][SHA-1 digest]]. The same project can therefore be recognized across profiles. A matching header does not establish that two requests came from the same machine.
+
+#+name: project-comparison
+#+begin_example
+Provider      Git origin     Default        Background features off
+opencode      HTTPS          remote hash    remote hash
+opencode-go   HTTPS          remote hash    remote hash
+opencode      none           root commit    root commit
+opencode-go   none           root commit    root commit
+openai        HTTPS          untested       absent
+openai        none           untested       absent
+#+end_example
+
+Each tested cell represents two POSTs, including a retry after HTTP 400. With a fresh profile, =git@example.invalid:team/demo.git= produced the same ID as =https://EXAMPLE.invalid/team/demo.git=. Changing the repository path changed the ID. Without a remote or a cached ID, it matched the [[https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/core/src/git.ts#L211-L219][root commit]] in a two-commit repository. Outside Git the value was =global=.
+
+* With a custom collector
+We gave the client a synthetic username and set =OTEL_EXPORTER_OTLP_ENDPOINT= to a local server. The server received a trace without the prompt or username. With [[https://opencode.ai/changelog/v1.4.5][AI SDK tracing]] enabled, it received both. The background features above stayed disabled.
+
+#+name: ai-spans
+#+begin_example
+{"username":"fixtureusername10727","experimental":{"openTelemetry":true}}
+
+POST /v1/traces
+ai.telemetry.metadata.userId    fixtureusername10727
+ai.prompt.messages              contains "synthetic-test-10727"
+#+end_example
+
+Adding =OTEL_SDK_DISABLED=true= to that configuration left both matches in place. With no endpoint and the experimental setting unset, the receiver saw no exports. The [[https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/opencode/src/session/llm.ts#L343-L351][AI SDK call]] supplies the username and session ID. The [[file:../collector.csv][collector results]] cover explicit configuration. They do not show a default upload to OpenCode.
+
+* Claude instructions, shared skills and MCP processes
+OpenCode [[https://opencode.ai/docs/instructions/][documents a fallback]] to =~/.claude/CLAUDE.md= when the OpenCode configuration directory has no =AGENTS.md=. It also searches from the working directory to the worktree root. It uses matches for the first filename found in priority order =AGENTS.md=, =CLAUDE.md=, then =CONTEXT.md=. The model request’s system content includes each selected path and its text. [[https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/opencode/src/session/instruction.ts#L59-L67][Candidates]] · [[https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/opencode/src/session/instruction.ts#L109-L166][selection and reads]] · [[https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/opencode/src/session/prompt.ts#L1257-L1285][model context]]
+
+OpenCode also reads =.claude/skills= and =.agents/skills= under the home directory and along the same worktree path. The model receives eligible skill names, descriptions and paths in its system context. The skill tool can return the body and a short list of companion file paths. [[https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/opencode/src/skill/index.ts#L173-L203][Discovery]] · [[https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/opencode/src/skill/index.ts#L321-L336][skill listing]] · [[https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/opencode/src/tool/skill.ts#L21-L61][skill tool]]
+
+#+name: claude-discovery-controls
+#+begin_example
+OPENCODE_DISABLE_CLAUDE_CODE=true      Claude instructions and skills
+OPENCODE_DISABLE_EXTERNAL_SKILLS=true  Claude and shared .agents skills
+#+end_example
+
+The three background controls above leave these discovery paths enabled. We found no automatic import of another assistant’s transcripts in the reviewed paths. On Unix, teardown of a configured stdio MCP server calls =pgrep -P= recursively using the transport’s child PID, then signals the descendants. The PID list stays in local cleanup code. [[https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/opencode/src/effect/runtime-flags.ts#L16-L30][Controls]] · [[https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/opencode/src/mcp/index.ts#L418-L439][Process lookup]] · [[https://github.com/anomalyco/opencode/blob/f4e363c8295fa90a03dddc451882fffe8fbce357/packages/opencode/src/mcp/index.ts#L531-L551][cleanup]]
+
+* Reproduce
+Use a fresh profile and a disposable two-commit repository for each case. The [[file:../experiments/compare.py::100][standard receiver]] checks other clients’ IDs. For this test we used its [[file:../experiments/loopback.sb][loopback sandbox]] with a handler that compares =x-opencode-project= on POSTs containing the test prompt. These are the comparisons for the HTTPS fixture above. Use the first commit’s hash for =root_commit=.
+
+#+name: project-check
+#+begin_example
+project = self.headers.get("x-opencode-project")
+origin = hashlib.sha1(b"git-remote:example.invalid/team/demo").hexdigest()
+matches_remote = project == origin
+matches_root = project == root_commit
+absent = project is None
+self.send_error(400)
+#+end_example
+
+Set =OPENCODE_CONFIG_CONTENT= as below, substituting the local port. Run =opencode run -m opencode/gpt-5.4 synthetic-test-10727=. Change the provider in both places for each comparison. Repeat with the three switches above. No prompt reached the hosted service.
+
+#+name: project-config
+#+begin_example
+{"provider":{"opencode":{
+  "options":{"baseURL":"http://127.0.0.1:<port>/v1","apiKey":"synthetic-only"},
+  "models":{"gpt-5.4":{"name":"GPT-5.4","provider":{"npm":"@ai-sdk/openai"}}}
+}}}
+#+end_example

@@ -1,0 +1,165 @@
+:root {
+  --paper: white;
+  --ink: #151515;
+  --accent: #0000c0;
+  --muted: #50505b;
+  --rule: #bdbdcc;
+  --region: #bfe4ff;
+  --buffer: #f2f2fa;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box }
+body {
+  margin: 12px auto; width: min(1160px, 95%);
+  color: var(--ink); background: var(--paper);
+  font: 16px/1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+::selection { color: black; background: var(--region) }
+a { color: var(--accent); text-underline-offset: .12em; text-decoration-thickness: 1px }
+a:hover { background: var(--region) }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+header, footer, nav { display: flex; align-items: baseline; flex-wrap: wrap; gap: .3em 1em }
+header, footer {
+  background: #d6d6d6; border: 2px outset #eee; padding: 4px 8px;
+  font-size: 14px; color: black;
+}
+header { justify-content: space-between }
+.brand { font-weight: bold; font-size: 16px }
+.brand em { font-style: normal }
+nav a { padding: 1px 4px }
+nav [aria-current] { background: black; color: white }
+header a, footer a, h2 a, h3 a { color: inherit; text-decoration: none }
+main { margin: 22px auto 36px }
+.article main { max-width: 84ch }
+.label { font-size: 14px; color: firebrick }
+.label::before { content: "# " / "" }
+h1, h2, h3 { line-height: 1.25; text-wrap: balance }
+h1 { color: var(--accent); font-size: 1.5em; margin: 8px 0 12px }
+h2 { color: #75218c; font-size: 1.2em; margin: 1.5em 0 .55em }
+h3 { color: #006441; font-size: 1em; margin: 1.3em 0 .5em }
+h1::before { content: "* " / "" }
+h2::before { content: "** " / "" }
+h3::before { content: "*** " / "" }
+p { margin: 0 0 1em }
+ul, ol { padding-left: 1.2em }
+li { margin: .65em 0 }
+code { font: inherit; color: #006441 }
+figure { position: relative; margin: 0 }
+figure > a { position: absolute; top: .4em; right: .5em; font: bold 16px var(--mono); text-decoration: none }
+pre.example {
+  margin: 1em 0; padding: 10px 26px 10px 12px; border: 1px solid var(--rule);
+  background: var(--buffer); font: 14px/1.5 var(--mono); white-space: pre-wrap;
+  overflow-wrap: anywhere; tab-size: 2;
+}
+table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.4; margin: 16px 0; text-align: left }
+th, td { padding: 7px 9px; border: 1px solid var(--rule); vertical-align: top }
+th { background: #e2e2ec; text-align: left }
+tbody tr:hover { background: #ffffd6 }
+.front td:first-child { width: 16%; font-weight: 650 }
+.front td:nth-child(2) { width: max(130px, 14%) }
+.front td:nth-child(3) { width: 33% }
+:is(.trust,.access) td:first-child { width: 14%; font-weight: 650 }
+:is(.trust,.access) td:nth-child(2) { width: 39% }
+:is(.front,.comparison) main > ul { display: flex; flex-wrap: wrap; gap: .3em 1.5em; padding: 0; list-style: none }
+:is(.front,.comparison) main > ul li { margin: 0 }
+:is(.front,.comparison) main > ul, .front main > p:not(:first-of-type) { color: var(--muted); font-size: 14px }
+.rating { color: var(--muted); text-decoration: none }
+.rating:hover { text-decoration: underline }
+td .rating { font-size: 13px }
+.dot { display: inline-block; width: .72em; height: .72em }
+.high { background: #ce1515 }
+.optional { background: #bd8300 }
+.minimal { background: #00853c }
+.grade { margin-right: 1.5em }
+.pins { list-style: none; padding: 0; font-size: 14px }
+.pins code { display: block; color: var(--muted); user-select: all }
+footer a:first-child { margin-right: auto }
+.lines { border-block: 1px solid var(--rule); font-size: 14px }
+.lines div { display: grid; grid-template-columns: 3em 1fr; padding: 2px 0 }
+.lines div > a { font: 13px/1.5 var(--mono); padding-right: 1em; text-align: right }
+.lines code { color: inherit; white-space: pre-wrap; min-width: 0 }
+.requests td:first-child { white-space: nowrap }
+.comparison { width: min(1320px, 94%) }
+.comparison main > ul { margin-block: .8em 1.2em }
+.comparison main > ul li::first-letter { font-weight: 700; color: var(--ink) }
+.comparison .outline-2 { max-width: 76ch }
+.grid { overflow: auto; max-height: 78vh; border-block: 1px solid var(--ink) }
+.grid table { border-spacing: 0; border-collapse: separate; margin: 0; font-size: 14px }
+.grid :is(th,td) {
+  text-align: center; vertical-align: middle; padding: 0;
+  font: inherit; border-top: none; border-left: none;
+}
+.grid thead th {
+  position: sticky; top: 0; z-index: 2; min-width: 4.25em; padding: 9px 4px;
+  font-size: 13px; font-weight: 650; overflow-wrap: normal; border-color: var(--ink);
+}
+.grid th:first-child { text-align: left; position: sticky; left: 0; border-right: 1px solid var(--rule) }
+.grid th:first-child a, .grid thead th:first-child { padding: 6px 9px }
+.grid thead th:first-child { z-index: 3 }
+.grid tbody th { background: var(--paper); min-width: 12em; border-bottom-color: var(--rule) }
+.grid .group th { background: var(--buffer); color: #75218c; padding: 5px 9px; font-size: 13px }
+.grid .group b { position: sticky; left: 9px }
+.grid a { display: block; text-decoration: none }
+.grid a:hover { text-decoration: underline }
+.grid a:focus-visible { outline-offset: -2px }
+.grid tbody th a { color: inherit }
+.grid td { color: #707077; font-size: 16px }
+.grid td a { padding: 5px 0; font-weight: 650; white-space: nowrap }
+:target, pre.example:target, .requests tr:has(:target), .grid tr:target th {
+  background: #fff096; scroll-margin-top: 5em;
+}
+@media (max-width: 760px) {
+  body { margin: 6px auto; font-size: 15px }
+  .grid tbody th { min-width: 9em; font-size: 13px }
+  .grid thead th { min-width: 4em }
+  .comparison main > ul { gap: .25em 1em; font-size: 13px }
+  footer { font-size: 13px; gap: .55rem .75rem }
+  nav { width: 100%; justify-content: space-between; font-size: 12px; gap: .4rem .25rem }
+  main { margin-top: 24px }
+  .label { display: flex; flex-wrap: wrap; column-gap: .6em; font-size: 13px }
+  .grade { margin: 0 }
+  .article p code { font-size: 14px }
+  :is(.front,.trust,.access) :is(table,tbody), .background, .background tbody { display: block }
+  :is(.front,.trust,.access) table, .background { border-top: 1px solid var(--ink) }
+  :is(.front,.trust,.access) thead, .background thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+  :is(.front,.trust,.access) tr, .background tr { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 13px 0; border-bottom: 1px solid var(--rule) }
+  :is(.front,.trust,.access) tr td:nth-child(n), .background tr td:nth-child(n) { padding: 0; width: auto; border: 0 }
+  :is(.trust,.access) tr { grid-template-columns: 1fr }
+  .access td:nth-child(2)::before { content: "Read  " }
+  .access td:nth-child(3)::before { content: "Use  " }
+  .trust td:nth-child(2)::before { content: "Disclosure  " }
+  .trust td:nth-child(3)::before { content: "Evidence  " }
+  .background tr { grid-template-columns: repeat(4, 1fr); font-size: 14px }
+  .background td:first-child { grid-column: 4; text-align: right }
+  .background td:nth-child(2) { grid-area: 1 / 1 / 2 / 4; font-weight: bold }
+  .background td:nth-child(3) { grid-column: 1 / -1 }
+  .background td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font: 12px var(--mono) }
+  :is(.front,.trust,.access) td:first-child { font-size: 17px }
+  .front td:nth-child(2) { text-align: right }
+  .front td:nth-child(n+3) { grid-column: 1 / -1 }
+  .front td:nth-child(3)::before { content: "Default  " }
+  .front td:nth-child(4)::before { content: "Opt-out  " }
+  :is(.front,.trust,.access) td::before { color: var(--muted); font: bold 12px var(--mono); white-space: pre }
+  th, td { padding: 9px 5px }
+  .article table { font-size: 14px }
+  pre.example { padding: 10px 24px 10px 12px; font-size: 13px }
+  .article th { font-size: 11px }
+  .article th, .requests th { overflow-wrap: normal }
+  .lines div { grid-template-columns: 2em 1fr }
+}
+@media print {
+  body { background: white; width: 100% }
+  nav, footer { display: none }
+  tr, .pins li { break-inside: avoid }
+  .grid { overflow: visible; max-height: none }
+  .grid :is(th,td), .grid thead th { font-size: 7pt; min-width: 0; padding: 1px; overflow-wrap: anywhere }
+}
+@media (max-width: 760px) {
+  .requests th, .requests td { font-size: 12px; padding: 9px 3px; letter-spacing: 0 }
+  .requests :is(th,td):is(:nth-child(3),:nth-child(7)) { display: none }
+  .requests td:nth-child(2) { width: 37% }
+}
+@media (max-width: 440px) {
+  nav { display: grid; grid-template-columns: repeat(4, auto); justify-items: start }
+}

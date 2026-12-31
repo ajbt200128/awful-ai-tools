@@ -1,0 +1,101 @@
+#+title: Test methods
+#+date: 31 December 2026
+
+U.S. scope. The test machine used U.S. English and Eastern time. The prompt CSV covers local receivers with dummy keys. We separately tested a signed-in [[file:reports/cursor-cli.org][Cursor CLI]] turn against the service. We did not test server-side policies.
+
+* Ratings
+We rate the version and route shown. We checked U.S. privacy notices and product documentation on 29 December 2026 and compared [[file:trust.org][vendor disclosures]] with the client evidence on 31 December. A request shows what the client sent. The recipient’s use of that information is a separate question.
+
+🔴 *Persistent ID or invasive default.* A model request carries a stable device or installation ID after opt-out, a usage report keeps a stable ID with telemetry disabled, or the default code collects unusually sensitive information such as security software status.
+
+🟡 *Tracking with an opt-out.* Usage reporting starts enabled and has an off switch. We assess feature checks separately. An ID used to assign a feature or save a preference can link sessions. That alone does not establish continued usage reporting.
+
+🟢 *Little or no tracking by default.* The model request and background checks showed minimal tracking on the tested route.
+
+*Pending* means a missing test could change the rating. Cursor CLI lacks a signed-in comparison with Privacy Mode on. For Antigravity CLI we need the account switch and the contents of the requests.
+
+The VS Code + Copilot rating covers the chat API library. We tested the editor switch and the HTTP transport separately. Antigravity IDE’s rating rests on the serialized upload with synthetic account settings. Cursor IDE’s conditional rating covers 3.36.19, including the Windows probe and the history reader. Remote settings can prevent collection. The [[file:changes.org::*No matching job in 3.37.9][3.37.9 comparison]] covers only the Linux history search and process monitor. Claude Desktop’s rating applies to enrolled users on the older build only.
+
+[[file:access.org][Local access]] covers reads outside a client’s own files or process tree. We traced what triggered each read and looked for the same fields in analytics, diagnostics and model context. We did not count a local lookup or a requested import as tracking.
+
+* What the excerpts show
+- *HTTP.* A released client wrote the request to a local server or, where explicitly indicated, the vendor. A proxy CONNECT tells us only the destination the client tried to reach.
+- *In memory.* A substitute transport or isolated function saw the fields before delivery. This cannot establish production collection.
+- *Source or bundle.* The code exists in the pinned release. A platform check or server flag can prevent it from running.
+- *External cache.* A third party supplied the [[file:reports/claude-desktop.org][Desktop cache]]. We verified file hashes, cache checksums and selected URL fields. We exclude it from the U.S. ratings and request counts.
+
+HTTP examples show selected fields from repeat runs with the same settings as the linked records. We omitted query strings, unrelated headers and body fields. [[file:evidence.md::104][Routine traffic]] stays in the archive. Angle brackets replace values. We preserved JSON types and added line breaks for readability. Snippets from minified files retain the original names. The site contains no raw packets. The signed-in Cursor run used a synthetic prompt and may appear in the account’s history and usage totals.
+
+* Default, off and strict
+The [[file:requests.csv][request table]] covers nine fresh profiles on Apple silicon macOS. Each row is one prompt POST, including retries. =default= leaves telemetry preferences unset. =off= changes a single control. =strict= adds the other controls listed below. These are the strongest combinations we ran.
+
+| Client | Off | Strict adds |
+|--------+-----+-------------|
+| [[file:experiments/compare.py::39][Claude Code]] | Disable nonessential traffic | Bare mode, no session persistence, no telemetry, error reports, marketplace auto-install, Git instructions or WebFetch preflight. Do Not Track enabled. |
+| [[file:experiments/compare.py::50][Codex CLI]] | Disable analytics | Ephemeral mode. Plugins, feature checks, feedback, update checks and all three OpenTelemetry exporters off. |
+| [[file:experiments/compare.py::64][Gemini CLI]] | Disable usage statistics | Explicitly disable OpenTelemetry, traces and prompt logging. |
+
+A match means the field equaled the ID stored in that run’s profile. The primary fields are Claude’s nested =device_id=, Codex’s flat =x-codex-installation-id= and Gemini’s =x-gemini-api-privileged-user-id=. The two turn columns check additional Codex copies. Path means the body included the full working directory. See the [[file:traffic.csv][separate 22-run test]] for [[file:evidence.md::18][cross-session persistence]].
+
+* Background requests
+In a [[file:background.csv][second HTTP test]], we ran five clients. Four sent 23 background requests to local stand-ins for eight hosts. The table groups identical results within each run. The two incomplete Copilot tunnels are separate. A client can contact the same host for unrelated reasons.
+
+We set both forms of the HTTP and HTTPS proxy variables. The receiver answered CONNECT locally with a temporary certificate. Only the test processes got the test CA file. Nothing was forwarded. TLS verification stayed on. HTTP 400 responses can trigger retries and diagnostics. A WebSocket upgrade got HTTP 426. These counts describe a failed first turn.
+
+- =profile_id= and =prompt_marker= check for the literal test values in a background body or in a model request’s headers and body. A dash means no comparison. For Claude event batches we also decoded the Base64 process and metadata fields and checked each event’s device ID.
+- =events= counts records per Claude or Statsig event batch. =requests= counts requests, or tunnel failures on the incomplete row. The eight hosts include GitHub, which both Codex and Copilot contacted.
+- =off= and =strict= use the settings above. For [[file:reports/opencode.org][OpenCode]] and [[file:reports/copilot-cli.org][Copilot CLI]], strict uses the controls on their pages. Neither client supplied a profile ID for comparison.
+
+* Custom collectors
+The [[file:experiments/collector.py][OpenTelemetry comparison]] uses the pinned Copilot CLI and OpenCode archives. We ran the strict background settings, a local model endpoint, and a separate route for HTTP JSON exports. Copilot also ran with =--disable-client-telemetry=. We set no vendor credentials. The receiver rejected model requests with HTTP 400 and accepted exports with HTTP 200.
+
+In [[file:collector.csv][the results]], traces, metrics and logs count POSTs. The prompt column searches export bodies for the literal prompt. The other columns match synthetic values in named trace attributes. False means no match, including when no export occurred. Each report defines its cases.
+
+=python3 -B experiments/collector.py /path/to/archives=
+
+* Signed-in connection attempts
+We used the clients’ ordinary sign-in flows in separate test profiles. For [[file:reports/copilot-cli.org][Copilot CLI]] and [[file:reports/antigravity-cli.org][Antigravity CLI]], the [[file:experiments/targets.py][destination counter]] refused every proxy tunnel with HTTP 403. It reads only the request line. It also counts POST attempts to the local chat endpoint. The commands exited unsuccessfully. Each count includes retries. None of these connections proves that a particular field reached a vendor.
+
+Start a new receiver for each case with =python3 -B experiments/targets.py=. On the client process only, set both cases of =HTTP_PROXY= and =HTTPS_PROXY= to =http://127.0.0.1:PORT= with the printed port, and both cases of =NO_PROXY= to =localhost,127.0.0.1=. Run the command in the report, then stop the counter with Ctrl-C. Use a disposable account and empty workspace. A client can ignore proxy settings. This counter cannot see direct connections.
+
+* Reproduce
+Download the three macOS or npm releases marked =claude-code=, =codex-cli= and =gemini-cli= in the [[file:artifacts.csv][release ledger]]. Keep the original filenames outside the checkout. Review the [[file:experiments/compare.py][runner]] and [[file:experiments/loopback.sb][sandbox policy]] before executing the binaries on a disposable Mac with Node 24 and Python 3.12+.
+
+=python3 -B experiments/compare.py /path/to/archives=
+
+The runner verifies the archives, uses dummy API keys and permits TCP connections only to the test port. It rejects upgrades with HTTP 426 and prompts with HTTP 400. No inference takes place. Blocking Keychain and hardware utilities can change which ID a client uses.
+
+For the [[file:experiments/background.py][background test]], also download =opencode-cli= and =copilot-cli=. We used Git 2.56.0 and macOS LibreSSL 3.3.6. The receiver prints only classified rows. The clients may write logs in their disposable profiles until cleanup.
+
+=python3 -B experiments/background.py /path/to/archives=
+
+* Network adapter comparison
+The [[file:experiments/mac_ids.mjs][offline test]] checks five file digests, then substitutes two synthetic interfaces for the OS lookup. The first address is all zeros. The second is =02:00:00:00:00:01=. We used Node 24 with networking disabled. Run the following with the two Linux =out/= directories and VS Code’s =src/vs/base/node/= directory.
+
+=node experiments/mac_ids.mjs cursor/out/main.js cursor/out/vs/workbench/workbench.desktop.main.js antigravity/out/main.js node/id.ts node/macAddress.ts=
+
+We ran the shipped Linux identifier functions and the tagged VS Code TypeScript with type annotations removed. We passed Cursor’s result into its header builder. The [[file:experiments/antigravity.mjs][Antigravity serializer]] and [[file:experiments/copilot_headers.py][Copilot HTTP test]] independently used the same digest as the stored machine ID. These tests never needed a real MAC address.
+
+* Reading the packages
+1. Match the release, architecture, byte length and SHA-256 of the unopened archive to the ledger. On macOS use =shasum -a 256 ARCHIVE=. Reject a mismatch. Source links use the Git commit behind each tag.
+2. Work on a copy in an isolated directory. List tar archives with =tar -tf ARCHIVE= or ZIP files with =unzip -l ARCHIVE=. NuGet and VSIX are ZIP containers. For Debian packages use =ar p ARCHIVE data.tar.xz= with output directed to a file. Inspect original bytes before formatting JavaScript.
+3. File lines start at one. Byte offsets start at zero and refer to the named unmodified member or decoded stream. For example, =xxd -s 258 -l 160 8057.js= displays part of the Defender query. Do not substitute a similarly named bundle from another build.
+4. For the pinned Cursor Windows installer, the four-byte marker =7a 6c 62 1a= begins at 1161216. Skip the marker and one property byte. Stream raw LZMA2 from offset 1161221 with a 128 MiB dictionary until the end marker. Expect 775734690 bytes. Compare each full Linux file at the [[file:desktop-review.md::42][listed Windows position]].
+5. For Claude Desktop, read the ASAR index inside each NuGet archive. Use offsets within the full ASAR for resources and within the extracted JavaScript member for functions. For Copilot CLI, read the embedded gzip stream at the offset in its report.
+
+These steps cover unpacking, inspection and selective testing. No protected payload was decrypted. The [[file:desktop-review.md::55][system-call and encryption review]] records which leads had an ordinary explanation and which remain unresolved.
+
+* Code coverage
+On 31 December we checked 16 release and source archives against the [[file:artifacts.csv][ledger]]. We used TypeScript 5.9.3 to parse 1,573 JavaScript files and followed selected identifier, logging and network calls. Twenty Claude Desktop localization files produced parser errors. Counts describe the code searched. Each report identifies the functions we tested.
+
+| Build | Files | Scope |
+|-------+-------+-------|
+| Claude Desktop 20.3155.2 | 1,198 | JavaScript in the Windows =app.asar= |
+| Cursor CLI | 143 | macOS =dist-package= JavaScript |
+| Gemini CLI | 104 | =package/bundle/= |
+| Pi | 93 | =package/dist/bundle/= |
+| Copilot CLI | 29 | JavaScript in the embedded macOS archive |
+| Cursor IDE | 4 | Linux main, shared process, workbench and agent chunk =8057.js= |
+| Antigravity IDE | 2 | Linux main and workbench |
+
+For [[file:reports/antigravity-cli.org][Antigravity CLI]] we disassembled the ARM64 text section and matched direct branch targets to the Go function table. For Codex, VS Code and OpenCode we traced selected paths in the pinned source. For Claude Code we checked native strings and ran the release against local endpoints. This was a selective review of native code.

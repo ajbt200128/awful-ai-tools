@@ -1,0 +1,75 @@
+#+title: VS Code with GitHub Copilot
+#+date: 31 December 2026
+#+pins: vscode-src copilot-api vscode-deviceid vscode-mac
+
+VS Code 1.151.1 kept both device identifiers available to extensions after telemetry was turned off. The bundled Copilot header builder added both to a mock chat request. In a separate HTTP test the pinned API library sent both synthetic IDs to a local chat endpoint. The rating covers this library route. We have no signed-in editor capture.
+
+* Inside the editor
+We launched the signed macOS build with a disposable profile and a test extension. We changed =telemetry.telemetryLevel= from its default to =off=, then checked a separate profile that started with it off. The [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/api/common/extHost.api.impl.ts#L426-L447][extension API]] reported telemetry disabled in both off cases. Neither ID changed during the switch.
+
+#+name: editor-switch
+#+begin_example
+                         API telemetry    IDs in mock headers
+                                          ChatResponses   Telemetry
+Default                  on                     2             0
+Same window after off    off                    2             0
+Fresh profile off        off                    2             0
+#+end_example
+
+We used =--extensionDevelopmentPath= and =--extensionTestsPath= with the =devDeviceId= proposal enabled for the fixture. VS Code [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/platform/telemetry/common/telemetryUtils.ts#L106-L127][uses logging-only mode]] for extension tests. Other extensions and chat were disabled. No account was connected.
+
+In =Contents/Resources/app/extensions/copilot/dist/extension.js=, the adapter at byte 11883730 maps =machineId= and =devDeviceId= to its client. We passed the two API values in memory to the shipped request-type check and header builder, bytes 11864229–11864621 and 11875139–11875983. We compared the resulting fields and kept only the matches. The test did not run Copilot’s sign-in or transport.
+
+* Default
+VS Code’s standard telemetry includes usage, errors and crashes. The desktop editor normally [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/base/node/id.ts#L82-L128][hashes a MAC address]] for its machine ID. The [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/base/node/macAddress.ts#L8-L33][adapter picker]] takes the first address outside a short exclusion list. The generator falls back to a UUID if the lookup fails. The [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/platform/telemetry/common/commonProperties.ts#L34-L39][editor telemetry field]] is =common.machineId=. The developer-device ID is a separate stored value. [[https://code.visualstudio.com/docs/configure/telemetry][Microsoft’s telemetry documentation]].
+
+* What the setting controls
+[[https://www.microsoft.com/en-us/privacy/privacystatement][Microsoft]] and [[https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement][GitHub]] both describe device IDs. Microsoft documents =telemetry.telemetryLevel= set to =off= for editor events and separately warns that extensions can contact online services.
+
+The [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/platform/telemetry/common/telemetryService.ts#L226-L238][event logger]] checks the telemetry level. The [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/platform/endpoint/common/capiClient.ts#L24-L39][Copilot adapter]] passes the IDs to a different request builder.
+
+These assignments start at byte 24514 in =package/dist/index.js= from =@vscode/copilot-api= 0.5.2.
+
+#+name: chat-headers
+#+begin_example
+r["VScode-MachineId"]=this._extensionInfo.machineId,
+r["Editor-Device-Id"]=this._extensionInfo.deviceId,
+#+end_example
+
+The [[file:../evidence.md::67][mock transport]] saw both synthetic values on chat requests and WebSocket setup.
+
+#+name: mock-headers
+#+begin_example
+VScode-MachineId: <machine>
+Editor-Device-Id: <device>
+#+end_example
+
+The library omitted those headers for its telemetry request type. Some builds can supply placeholders. [[file:../desktop-review.md::53][Source trace]].
+
+* The HTTP test
+Copilot [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/platform/env/vscode/envServiceImpl.ts#L22-L27][reads both IDs]] from the extension API. For the [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/platform/endpoint/node/chatEndpoint.ts#L345-L351][Responses route]], the [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/platform/networking/common/networking.ts#L560-L578][network layer]] calls the API library. The adapter sets [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/platform/endpoint/common/capiClient.ts#L50-L59][NO_FETCH_TELEMETRY]]. That flag [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/platform/networking/vscode-node/fetcherServiceImpl.ts#L158-L181][suppresses a timing event]] after the request.
+
+For the machine ID we used the [[file:../metadata.org][SHA-256 of a synthetic MAC address]], verified against the [[file:../experiments/mac_ids.mjs][VS Code source]]. We gave the library three different synthetic IDs and pointed its chat and telemetry endpoints at one loopback server. We left its own HTTP transport in place and supplied the same flag on both calls. These are matches against the three inputs.
+
+#+name: local-posts
+#+begin_example
+POST           VScode-MachineId  Editor-Device-Id  VScode-SessionId  Raw MAC
+/responses     MAC hash          yes               yes               no
+/telemetry     no                no                no                no
+#+end_example
+
+We supplied an empty JSON body on both requests. The control checks header injection only. The editor uses its own transport and can override the endpoint. We did not test what GitHub received or how it used the IDs.
+
+* External sessions, skills and processes
+VS Code [[https://code.visualstudio.com/docs/agents/run/sessions/manage-sessions][lets users resume sessions from other applications]]. The registered default for =chat.agentSessions.showExternal= is seven days, and the host starts discovery for eligible providers after startup. Providers migrating older chats can still list sessions hidden from the view. [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts#L524-L538][Setting]] · [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/platform/agentHost/node/agentService.ts#L2432-L2441][Discovery trigger]]
+
+With the Claude SDK available, the host asks it to list Claude Code sessions, including CLI sessions. Opening a conversation can retrieve its messages for local replay. The Codex provider uses the local app-server’s =thread/list= and can read the first 16 KiB of a local rollout to distinguish a desktop session. The host’s startup analytics can report provider, discovery timing and counts, including =scannedSessionCount=. We did not test which providers activate on a fresh profile or capture network traffic from session discovery or replay. [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/platform/agentHost/node/claude/claudeAgent.ts#L2046-L2116][Claude catalog and replay]] · [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/platform/agentHost/node/codex/codexAgent.ts#L8045-L8110][Codex catalog]] · [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/platform/agentHost/node/codex/codexAgent.ts#L8307-L8319][Rollout read]] · [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/platform/agentHost/node/agentHostStartupPerformance.ts#L145-L170][Startup metrics]]
+
+The Local chat harness enables =chat.useClaudeMd= and =chat.useAgentSkills= by default. It can attach =CLAUDE.md= instructions from the workspace or home directory to chat requests and discovers skills in home and workspace =.claude/skills= and =.agents/skills=. Claude Desktop and Cursor MCP configuration lookup is a separate opt-in under =chat.mcp.discovery.enabled=. Its watcher parses enabled files into local server definitions. [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts#L2307-L2323][Chat defaults]] · [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/contrib/chat/common/promptSyntax/config/promptFileLocations.ts#L169-L179][Skill directories]] · [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/contrib/mcp/common/mcpConfiguration.ts#L48-L66][MCP discovery defaults]] · [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/contrib/mcp/common/discovery/nativeMcpDiscoveryAbstract.ts#L49-L85][MCP file watcher]]
+
+The editor’s Process Explorer builds a local tree rooted at the editor, with command lines and resource usage. The bundled Copilot CLI terminal tracker has a narrower probe. When it cannot match a known session to a terminal directly, it queries up to four parent PIDs. Those lookups request parent ID alone. We found no model or telemetry call in that tracker. [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/base/node/ps.ts#L14-L48][Editor process tree]] · [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/extension/chatSessions/copilotcli/vscode-node/copilotCLISessionTracker.ts#L100-L188][Terminal tracker]]
+
+* Reproduce
+Use the pinned =copilot-api= archive with the [[file:../methods.org][macOS loopback setup]]. The [[file:../experiments/copilot_headers.py][test]] needs no token or editor profile.
+
+=python3 -B experiments/copilot_headers.py /path/to/archives=

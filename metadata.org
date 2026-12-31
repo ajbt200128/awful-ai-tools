@@ -1,0 +1,113 @@
+#+title: Metadata by client
+#+date: 31 December 2026
+
+Codex and Claude Code kept a stable ID on prompts after their background reports stopped.
+
+- ◆ Present after opt-out
+- ↓ Default, removed by opt-out
+- ● Default, opt-out unknown
+- ◇ Conditional
+- – Absent in test
+- · No conclusion
+- † Code, docs, isolated test or external cache
+
+| Data | [[file:reports/codex.org][Codex CLI]] | [[file:reports/claude-code.org][Claude Code]] | [[file:reports/gemini.org][Gemini CLI]] | [[file:reports/cursor.org][Cursor IDE]] | [[file:reports/antigravity.org][Antigravity IDE]] | [[file:reports/claude-desktop.org][Claude Desktop]] | [[file:reports/vscode.org][VS Code + Copilot]] | [[file:reports/copilot-cli.org][Copilot CLI]] | [[file:reports/opencode.org][OpenCode]] | [[file:reports/pi.org][Pi]] | [[file:reports/cursor-cli.org][Cursor CLI]] | [[file:reports/antigravity-cli.org][Antigravity CLI]] |
+|------+-------+------+------+------+------+------+------+------+------+------+------+------|
+| *Network adapter* | | | | | | | | | | | | |
+| Raw MAC address | · | · | · | – | – | · | – | · | · | · | · | · |
+| MAC hash in usage reports | · | · | · | ◇◆† | ◇◆† | · | ◇↓† | · | · | · | · | · |
+| MAC hash in chat header | · | · | · | · | · | · | ◇◆† | · | · | · | · | · |
+| *Usage and diagnostics* | | | | | | | | | | | | |
+| Other CLI session IDs | · | · | · | ◇◆† | · | · | · | · | · | · | · | · |
+| Other CLI timestamps and lengths | · | · | · | ◇◆† | · | · | · | · | · | · | · | · |
+| Claude session message count | · | · | · | ◇◆† | · | · | · | · | · | · | · | · |
+| Event reporting | ↓ | ↓ | ↓ | ◇◆† | ◆† | · | ↓† | ↓† | – | · | ◇ | ◇† |
+| Profile or install ID | ↓ | ↓ | ↓ | ◇◆† | · | · | · | · | · | · | · | · |
+| OS machine ID hash | · | · | · | ◇◆† | · | · | · | · | · | · | · | · |
+| Cached account email | · | · | ◇↓ | · | · | · | · | · | · | · | · | · |
+| GitHub repo hash | · | · | ◇↓ | · | · | · | · | · | · | · | · | · |
+| Workflow, PR and issue | · | · | ◇↓ | · | · | · | · | · | · | · | · | · |
+| OS version | ●† | · | · | · | ◆† | · | · | · | · | · | · | · |
+| CPU and memory use | · | ↓ | · | · | · | · | · | · | · | · | · | · |
+| CPU model | · | · | ↓ | · | · | · | · | · | · | · | · | · |
+| Core count | · | · | ↓ | ◇◆† | · | · | · | · | · | · | · | · |
+| Total RAM | · | · | ↓ | ◇◆† | · | · | · | · | · | · | · | · |
+| GPU field | · | · | ↓ | · | · | · | · | · | · | · | · | · |
+| Tool activity | · | · | · | ◇◆† | · | · | · | · | · | · | · | · |
+| Error message in stack | · | · | · | · | ◇◆† | · | · | · | · | · | · | · |
+| Previously queued URL | · | · | · | · | ◇◆† | · | · | · | · | · | · | · |
+| SSH session flag | · | · | · | · | ◆† | · | · | · | · | · | ◇ | ◇† |
+| Shell and terminal | · | · | · | · | · | · | · | · | · | · | ◇ | ◇† |
+| Local time zone | · | · | · | · | · | · | · | · | · | · | ◇ | · |
+| CI and TTY flags | · | · | · | · | · | · | · | · | · | · | ◇ | · |
+| OS family | · | · | · | · | ◆† | · | · | · | · | · | ◇ | ◇† |
+| Terminal size ranges | · | · | · | · | · | · | · | · | · | · | · | ◇† |
+| Skip permissions flag | · | · | · | · | · | · | · | · | · | · | · | ◇† |
+| Provider and key-set flag | · | · | · | · | · | · | · | · | · | · | · | ◇† |
+| *Process reports* | | | | | | | | | | | | |
+| PID, parent PID and session ID | · | · | · | ◇◆† | · | · | · | · | · | · | · | · |
+| Owner agent and request IDs | · | · | · | ◇◆† | · | · | · | · | · | · | · | · |
+| Per-process CPU and RAM | · | · | · | ◇◆† | · | · | · | · | · | · | · | · |
+| Custom process name and hash | · | · | · | ◇† | · | · | · | · | · | · | · | · |
+| Third-party extension ID | · | · | · | ◇† | · | · | · | · | · | · | · | · |
+| Filtered Git arguments | · | · | · | ◇† | · | · | · | · | · | · | · | · |
+| Chrome processes and arguments | · | · | · | · | ◇↓† | · | · | · | · | · | · | · |
+| *Security and hardware* | | | | | | | | | | | | |
+| Antivirus status | · | · | · | ◇◆† | · | ◇† | · | · | · | · | · | · |
+| Disk encryption | · | · | · | · | · | ◇† | · | · | · | · | · | · |
+| ID in fraud check | · | · | · | · | · | ◇† | · | · | · | · | · | · |
+| Hardware serials | · | · | · | · | · | ◇† | · | · | · | · | · | · |
+| TPM public key | · | · | · | · | · | ◇† | · | · | · | · | · | · |
+| *Page views in an external cache* | | | | | | | | | | | | |
+| Chat title and URL | · | · | · | · | · | ◇† | · | · | · | · | · | · |
+| User and cookie IDs | · | · | · | · | · | ◇† | · | · | · | · | · | · |
+| Canvas fingerprint | · | · | · | · | · | ◇† | · | · | · | · | · | · |
+| Private browsing flag | · | · | · | · | · | ◇† | · | · | · | · | · | · |
+| *Model requests* | | | | | | | | | | | | |
+| Stable client ID | ◆ | ◆ | ↓ | · | · | · | ◇◆† | · | – | – | · | · |
+| Working directory | ◆ | ◆ | ◆ | · | · | · | · | ● | ● | ● | · | · |
+| Git remote URL | ◇◆ | · | · | · | · | · | · | · | · | · | · | · |
+| Git remote hash | · | · | · | · | · | · | · | · | ◇◆ | · | · | · |
+| Commit hash | ◇◆ | · | · | · | · | · | · | · | ◇◆ | · | · | · |
+| Dirty flag or filename | ◇◆ | ◇↓ | ◇◆ | · | · | · | · | · | · | · | · | · |
+| Git name and branch | · | ◇↓ | · | · | · | · | · | · | · | · | · | · |
+| *Other requests* | | | | | | | | | | | | |
+| Git details on MCP call | ◇◆ | · | · | · | · | · | · | · | · | · | · | · |
+| ID on feature checks | ↓ | ↓ | · | · | · | ◇† | · | · | · | · | · | · |
+| RAM on feature check | · | · | · | · | · | ◇† | · | · | · | · | · | · |
+| ID on update check | · | · | · | · | · | ◇† | · | · | · | · | · | · |
+| ID on service handshake | · | · | · | · | · | · | ◇† | · | · | · | · | · |
+| Device ID in sign-in URL | · | · | · | · | · | · | · | · | · | ◇◆† | · | · |
+| Provider in catalog URL | · | · | · | · | · | · | · | · | · | ◇↓† | · | · |
+| Runtime and CPU architecture | · | · | · | · | · | · | · | · | · | ◇↓† | · | · |
+| Prompt in custom exports | · | · | ◇◆ | · | · | · | · | ◇ | ◇◆ | · | · | · |
+| Skill name in custom trace | · | · | · | · | · | · | · | ◇◆ | · | · | · | · |
+| Username in custom trace | · | · | · | · | · | · | · | · | ◇◆ | · | · | · |
+| ID and email in custom logs | · | · | ◇◆ | · | · | · | · | · | · | · | · | · |
+
+* One MAC address, three matching IDs
+We gave the [[file:experiments/mac_ids.mjs][three ID generators]] the same invented network adapter. Each skipped a zero address, took the first eligible MAC string and hashed its UTF-8 bytes without a salt. The same input produced the same ID across products.
+
+#+name: adapter-digest
+#+begin_example
+MAC     02:00:00:00:00:01
+SHA-256 c27c02f297b7a634b7b2c5c214e807c983bf64855e84e49620441b9f37d4df3d
+#+end_example
+
+- [[file:reports/cursor.org][Cursor IDE]] appended the hash to =x-cursor-checksum= with Privacy Mode on and off. The OS machine hash is a separate field in the same header.
+- [[file:reports/antigravity.org][Antigravity IDE]] kept the hash in =extra.machineId= on redacted editor events. We decoded the upload in memory.
+- [[file:reports/vscode.org][VS Code + Copilot]] uses the machine ID for editor telemetry. Turning that off left it available to Copilot. The API library sent the test hash as =VScode-MachineId= to a local chat server.
+
+The raw address was absent from the tested header values, event body and local chat POST. This was an isolated comparison with synthetic inputs. Cached IDs, fallback UUIDs or a different adapter can change the outcome. We have no evidence of companies comparing these IDs.
+
+* Reading the table
+Follow a symbol to the client report. A dagger marks indirect evidence. Other results come from [[file:background.csv][background traffic]], [[file:traffic.csv][local prompts]] or the [[file:reports/cursor-cli.org][signed-in Cursor turn]]. Opt-out means the strongest settings tested for that row. Some also disable features. For example, ◇◆† means a conditional path kept the field in code or an isolated test.
+
+- *Cursor IDE.* In 3.36.19 and 3.37.9 the process monitor falls back to off. Privacy Mode strips arguments on new samples. Private Inference also strips custom names, hashes and third-party extension IDs from reports. The history rows cover 3.24.9 and 3.36.19. The reader defaults to on without the experiment client. [[file:changes.org][We found no matching job in 3.37.9]].
+- *Windows.* Cursor’s timing report depends on remote settings. Core count and RAM are ranges. Claude Desktop’s hardware rows cover the fraud test in 20.3155.1. [[file:changes.org][The next build removed it]].
+- *Sift.* The page view rows come from [[file:reports/claude-desktop.org][one reported Mac cache]]. Region, defaults and account opt-out are unknown. These rows do not affect the U.S. rating.
+- *Pi.* The down arrows refer to offline controls. The [[file:reports/pi.org][ChatGPT sign-in URL]] kept its ID with analytics disabled. We stopped before opening the URL.
+- *Google.* Antigravity IDE used a synthetic profile. A browser launch failure put process output in a diagnostic event. Either telemetry flag stripped it from new events. Gemini’s GPU value was =NA=. Its email came from a test cache. Only a [[file:opt-outs.md::66][user-configured collector]] saw prompt text in command arguments.
+- *Project context.* [[file:codex-git.csv][Codex sent the remote URL, commit and dirty flag]] with analytics on and off. In the [[file:opt-outs.md::48][other Git tests]], Claude and Gemini included a changed filename. Claude’s Git details disappeared in bare mode.
+- *OpenCode.* The two Git fields are alternatives on [[file:reports/opencode.org][OpenCode’s own provider routes]]. Both survived disabling background features. The OpenAI route omitted the project header.
+- *Feature checks.* Codex kept the ID with analytics off until we disabled feature checks too. [[file:methods.org][How ratings work]].

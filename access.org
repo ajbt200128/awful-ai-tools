@@ -1,0 +1,35 @@
+#+title: Other apps’ files and processes
+#+date: 31 December 2026
+
+Cursor’s hourly job read two other tools’ prompt histories. Gemini CLI’s Windows startup code asked for command lines across the machine. In the first case we could follow session IDs into analytics. In the second, the detector returned one ancestor.
+
+These results come from pinned code, release notes and isolated tests with invented data. A batch or upload below ends at a test client. We did not verify delivery to a vendor. Follow a client name for the evidence and limits.
+
+* Automatic and conditional reads
+| Client | When and what it reads | Where the data goes |
+|--------+------------------------+---------------------|
+| [[file:reports/cursor.org::*Other tools’ histories][Cursor IDE]] | At startup and hourly if enabled, 3.24.9 and 3.36.19 read Claude Code and Codex history. | No Storage kept session IDs, times, lengths and a Claude message count in analytics. No prompt text. [[file:changes.org::*No matching job in 3.37.9][No matching job in 3.37.9]]. |
+| [[file:reports/antigravity.org::*VS Code recents and browser launch diagnostics][Antigravity IDE]] | A failed browser launch can trigger a search for Chrome processes and the debugging port. | The diagnostic body included a command line and profile directory. Either opt-out flag removed them from new events. |
+| [[file:reports/gemini.org::*What the IDE detector reads][Gemini CLI]] | Interactive startup on Windows queries accessible processes and command lines, even with IDE mode off. | The detector dropped an unrelated process. The connection event we checked records the integration type. |
+| [[file:reports/vscode.org::*External sessions, skills and processes][VS Code + Copilot]] | Eligible providers can look up Claude Code and Codex sessions after startup. | The sessions view can reopen a chat. Startup metrics include counts and timing. We found no transcript in those fields. |
+| [[file:reports/antigravity.org::*VS Code recents and browser launch diagnostics][Antigravity IDE]] | An empty Welcome view can look up VS Code’s recent workspaces. | Folder paths go to the view. Its analytics call records the source and count. |
+| [[file:reports/cursor.org::*Process monitoring][Cursor IDE]] | The Linux monitor scans process statistics to find descendants. It can read their arguments and environment. Its gates default to off. | Reports kept PIDs, agent and request IDs and resource use. Privacy Mode dropped new Git arguments. An older queued sample kept them. |
+| [[file:reports/cursor-cli.org::*Process checks][Cursor CLI]] | On Windows, cleanup of a stalled MCP server can query process IDs, parents and creation times. | Local code uses the table to identify descendants. |
+
+* Instructions and skills
+These files can influence a model request even with usage reporting off. A skill listing can include paths and descriptions before the user invokes a skill.
+
+| Client | What it looks for | Where the data goes |
+|--------+-------------------+---------------------|
+| [[file:reports/cursor-cli.org::*Files from other coding assistants][Cursor CLI]] | Claude instructions and hooks, plus skills from several agents. | The request builder accepts rules, skills and agents. The CLI loads hooks locally. |
+| [[file:reports/copilot-cli.org::*Reading Claude Code project files][Copilot CLI]] | Claude project settings, rules, agents and skills. | Instructions can enter chat context. Evidence comes from the packaged changelog and native strings. |
+| [[file:reports/opencode.org::*Claude instructions, shared skills and MCP processes][OpenCode]] | Claude instructions when higher-priority files are absent, plus Claude and shared skills. | The system prompt can include paths, instruction text and skill descriptions. |
+| [[file:reports/pi.org::*Instructions and shared skills][Pi]] | Ancestor instructions including =CLAUDE.md= and shared skills. | The test prompt contained selected paths and instructions. Skill bodies stayed out of the listing. |
+
+* Imports
+| Client | What starts the read | Where the data goes |
+|--------+----------------------+---------------------|
+| [[file:reports/codex.org::*Importing Claude Code and Cursor sessions][Codex CLI]] | =/import= scans both Claude Code and Cursor transcripts before the user picks a source. | Local preview and path records. Completion analytics include counts and categories. |
+| [[file:reports/claude-code.org::*Importing other coding agents][Claude Code]] | An import preview looks for Codex, Gemini or Cursor configuration. | The assistant can receive configuration labels. We could not verify the analytics fields. |
+| [[file:reports/antigravity-cli.org::*Importing other agents’ settings][Antigravity CLI]] | A migration skill instructs the agent to find settings before asking permission to write. | The skill specifies local files. We did not test what reached the model. |
+| [[file:reports/claude-desktop.org::*Reading other local profiles and processes][Claude Desktop]] | Settings can preview Claude Code history. A managed migration can read another Claude Desktop profile at startup. | History can be copied locally. The managed path can also upload skill files to the current organization. |

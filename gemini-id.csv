@@ -1,0 +1,6 @@
+fixture,control,seed_on_disk,id_header,id_matches,seed_in_headers,seed_in_body,log_posts,events,seed_matches,repo_hash_matches,literal_repo_in_logs,startup_matches
+none,default,True,True,True,True,False,2,3,3,0,False,
+repo,default,True,True,True,True,False,2,3,3,3,False,132
+workflow,default,True,True,True,True,False,2,3,3,3,False,130 132 176 177 178 179
+workflow,off,True,False,False,False,False,0,0,0,0,False,
+workflow,strict,True,False,False,False,False,0,0,0,0,False,

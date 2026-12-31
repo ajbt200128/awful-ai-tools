@@ -1,0 +1,74 @@
+#+title: GitHub Copilot CLI
+#+date: 31 December 2026
+#+pins: copilot-cli
+
+Copilot CLI 1.0.129 stopped contacting its telemetry host with =--disable-client-telemetry=. It still tried to reach three other GitHub hosts. Offline mode stopped connections to all four hosts.
+
+* Default
+[[https://docs.github.com/en/copilot/responsible-use/agents][GitHub says]] the CLI reports usage metadata with a custom model provider. Its [[https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement][privacy statement]] covers service usage and device information. We did not capture a usage report.
+
+The local server saw no =X-Client-Machine-Id= in [[file:../traffic.csv::14][three launches]] with a custom model provider. Neither of the [[file:../background.csv::33][GitHub connections]] yielded an HTTP payload.
+
+* Signed-in comparison
+We kept the same test login and pointed the model provider at loopback. The [[file:../methods.org][local proxy]] counted request lines and returned HTTP 403 before TLS. We ran each case twice. Both passes gave the same counts, including retries.
+
+#+name: targets
+#+begin_example
+Destination                         Baseline   Flag   Offline
+telemetry.individual.githubcopilot.com     1      0         0
+exp.individual.githubcopilot.com           1      1         0
+api.individual.githubcopilot.com           6      6         0
+api.github.com                             5      4         0
+Local model POST                           1      1         1
+#+end_example
+
+The flag column uses =--disable-client-telemetry=. The last column uses =COPILOT_OFFLINE=true= alone. The remaining destinations do not tell us whether usage reporting continued. The rating for default reporting relies on GitHub’s documentation. We could identify a change in where the CLI connected, but no fields inside those connections.
+
+For all three runs we set =COPILOT_AUTO_UPDATE=false= and used =-p= with a synthetic prompt and =--model gpt-5.4=. Use the [[file:../experiments/background.py::73][OpenAI-compatible provider variables]] with a dummy key and =COPILOT_PROVIDER_BASE_URL= pointing to the counter’s loopback port under =/v1=. Run the CLI from an empty directory. The provider refused the POST.
+
+* Offline mode
+The [[file:../background.csv::35][GitHub connection attempt]] stopped. The custom provider still received the prompt.
+
+#+name: offline-request
+#+begin_example
+POST /v1/chat/completions HTTP/1.1
+content-type: application/json
+#+end_example
+
+[[https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli][GitHub says]] offline mode disables first-party client telemetry. Configured model providers and OpenTelemetry exporters can still receive traffic. GitHub-hosted inference remains untested.
+
+* With a custom collector
+We placed a skill called =fixture-skill-10727= in an empty project and supplied a local OpenTelemetry endpoint. Even with offline mode and first-party telemetry disabled, the collector received the skill name in a trace. The test prompt appeared only in the last case.
+
+#+name: telemetry-options
+#+begin_example
+COPILOT_OFFLINE=true
+--disable-client-telemetry
+OTEL_EXPORTER_OTLP_PROTOCOL=http/json
+
+Case          Traces  Metrics  Skill name  Prompt
+No endpoint      0       0         —         —
+Endpoint         1       1        yes       no
+Off              1       1        yes       no
+SDK off          1       1        yes       no
+Content          1       1        yes       yes
+#+end_example
+
+GitHub [[https://docs.github.com/en/copilot/reference/enterprise-administrators/opentelemetry-reference][documents that setting the endpoint enables export]]. For =off= we kept the endpoint and added =COPILOT_OTEL_ENABLED=false= and =OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT=NO_CONTENT=. For =sdk-off= we also set =OTEL_SDK_DISABLED=true=. For =content= we started from the endpoint case and set =OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true=.
+
+#+name: collector-matches
+#+begin_example
+POST /v1/traces
+github.copilot.context.skills   contains "fixture-skill-10727"
+gen_ai.input.messages           contains "synthetic-test-10727" only with content capture
+#+end_example
+
+The [[file:../collector.csv][local results]] concern a collector we chose. They do not establish that GitHub receives skill names by default. See the [[file:../experiments/collector.py][runner]] and [[file:../methods.org][setup]].
+
+* Reading Claude Code project files
+The shipped changelog describes support for Claude Code settings and instructions in the workspace. The packaged changelog names =.claude/settings.json=, =.claude/settings.local.json=, =.claude/rules/= and =.claude/CLAUDE.md=. It documents project skills and agents under =.claude/skills/= and =.claude/agents/= and shared skills under =.agents/skills/=, including in directories added with =--add-dir= or =/add-dir=. The changelog says discovery of agents, skills and commands directly from =~/.claude/= was removed. Instruction text can reach model turns as context. We did not observe a request or inspect a workspace.
+
+The npm executable embeds =copilot.tgz= starting at byte 93711580. Within that tarball, see =package/changelog.json= lines 8696, 17402, 20221, 44242 and 46568. Relevant strings in =package/prebuilds/darwin-arm64/runtime.node= include bytes 144534608 for the =.claude/CLAUDE.md= instruction path, 146524121 for the repository settings probe and 146563324 for skill discovery. We found no rival transcript importer in the reviewed members. The native runtime imports macOS =proc_listpids= and contains MCP process-tree code at byte 143582346. We did not establish the full call path or find evidence of a process inventory upload.
+
+* Check the build
+Read the embedded gzip tar stream at byte 93711580 in =package/copilot=. The string =X-Client-Machine-Id= occurs in =package/prebuilds/darwin-arm64/runtime.node= at 143627136. The same member contains the experiment host at 145648801 and =COPILOT_TELEMETRY_DISABLED= at 145657429. The machine-ID string alone does not establish transmission. See =copilot help environment= for the separate client and OpenTelemetry controls. [[file:../evidence.md::79][Native and JavaScript offsets]] · [[file:../evidence.md::25][Provider setup]].

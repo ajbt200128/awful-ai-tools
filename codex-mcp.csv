@@ -1,0 +1,6 @@
+control,fixture,root,origin,head,dirty,session_match,installation_field,analytics_field
+default,git,True,True,True,True,True,False,False
+off,git,True,True,True,True,True,False,False
+strict,git,True,True,True,True,True,False,False
+strict,no-origin,True,False,True,True,True,False,False
+strict,no-git,False,False,False,False,True,False,False

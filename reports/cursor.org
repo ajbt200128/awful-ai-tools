@@ -1,0 +1,237 @@
+#+title: Cursor IDE
+#+date: 31 December 2026
+#+pins: cursor-win cursor-linux cursor-old-mac cursor-old-linux cursor-new-linux
+
+Cursor 3.24.9 and 3.36.19 can read Claude Code and Codex prompt histories once an hour. With No Storage selected, the analytics client queued session IDs, timestamps and prompt lengths from our invented histories. We found no prompt text in those events. We stopped at a mock batch client.
+
+We [[file:../changes.org][could not find the same reader in 3.37.9]] for Linux. The separate process monitor is still there. Unless specified, the Windows probe and header tests below cover 3.36.19.
+
+* Other tools’ histories
+We checked [[https://forum.cursor.com/t/cursor-3-24-9-reads-claude-and-codex-history-files-every-hour-and-queues-ex-hs2-analytics-events-where-is-this-disclosed-and-how-is-it-turned-off/174299][a report on Cursor’s forum]] against the macOS and Linux packages for 3.24.9. Their =out/vs/workbench/workbench.desktop.main.js= files are identical. The job is still in 3.36.19. We tested that version’s Linux bundle, which also [[file:../desktop-review.md::42][matches the Windows workbench]].
+
+The workbench registers the component at the =Eventually= startup phase. Its constructor calls =_poll()= immediately and schedules =external-cli-analytics-poll= every 3,600,000 milliseconds. Each poll checks =enable_ex_hs= before looking up the home directory.
+
+#+name: history-paths
+#+begin_example
+~/.claude/history.jsonl
+~/.codex/history.jsonl
+~/.claude/projects/<project>/sessions-index.json
+#+end_example
+
+The task reads both histories in full, then compares each entry with the last timestamp stored for that tool. An empty store starts at zero. For a new Claude entry with a project and session ID, it looks up the message count in that project’s index. The next poll read both unchanged histories again and queued nothing.
+
+** What made it to the batch
+These are the complete event properties at the mock =AnalyticsService.Batch= call with =NO_STORAGE= selected. The session IDs came from the history files. We used a five-letter word followed by an emoji for the Claude prompt. JavaScript counted seven UTF-16 code units. Codex timestamps were converted from seconds to milliseconds.
+
+#+name: history-events
+#+begin_example
+ex_hs2
+{"tool":"ac","ts":12001,"sessionId":"00000000-0000-4000-8000-000000000001",
+ "n":7,"msgCount":5}
+ex_hs2
+{"tool":"cx","ts":13000,"sessionId":"00000000-0000-4000-8000-000000000002",
+ "n":6}
+#+end_example
+
+In 3.36.19 both events also carried the same =anonymousId= outside the properties. The batch builder loads or saves it under =cursor/analyticsAnonymousId=. That gives the recipient a way to associate the two CLI sessions with one Cursor profile. We found neither prompt text nor the project path in the properties.
+
+** Which switch matters
+A false gate stopped the reads. Both builds ship with a true fallback, used when the experiment client is missing or throws. A working client can return false. We did not measure the live rollout.
+
+#+name: history-gate
+#+begin_example
+enable_ex_hs:{default:!0}
+analyticsEnabled(){return!0}
+
+Gate result             First poll reads   Events at batch
+false                          0                 0
+true                           3                 2
+No experiment client           3                 2
+Gate lookup threw              3                 2
+#+end_example
+
+The [[file:../experiments/cursor_history.mjs][offline test]] ran the shipped gate check, poll, event queue and flush with synthetic file, storage and account services. We tried no storage, no training and usage-data training allowed. In 3.36.19 we also varied Private Inference. The two UUID-shaped session IDs survived every enabled case. We substituted field containers for protobuf messages and a recorder for the network client. We did not observe delivery to Cursor.
+
+Cursor’s [[https://cursor.com/privacy][policy]] covers device and usage data. Its [[https://cursor.com/data-use][Privacy Mode description]] addresses training and retention. We found no description of this hourly history reader on either page, or a local opt-out in the tested call path.
+
+** Verify the reader
+Byte offsets below refer to the unmodified desktop workbench. The reader starts with the interval and storage keys. The two event offsets point to the literal event names.
+
+| Code | 3.24.9 | 3.36.19 |
+|------+--------+---------|
+| Gate default | 15486450 | 5629245 |
+| Gate check | 15901047 | 5725343 |
+| Queue and flush | 31134137 | 24363143 |
+| Reader | 31164679 | 24394193 |
+| Claude event | 31165951 | 24395464 |
+| Codex event | 31166503 | 24396016 |
+
+In 3.36.19 see 24361158 for the ID lookup and 5774251 for the batch schema. Extract the file from =resources/app/= on Linux or =Cursor.app/Contents/Resources/app/= on macOS. Run with Node 24 in an isolated directory with networking disabled.
+
+=node experiments/cursor_history.mjs /path/to/workbench.desktop.main.js=
+
+* The Windows probe
+The agent schedules a hidden PowerShell command 60 seconds after initialization. A remote flag, =exec_machine_profile_tags_disabled=, can suppress it. The query reads Defender’s state. We found no code here that changes the setting.
+
+The check at byte 10519 treats a failed flag lookup as false. In that case the Windows probe proceeds unless canceled. The flag name appears at byte 10949.
+
+#+name: defender-gate
+#+begin_example
+if(await Promise.resolve().then((()=>e.isDisabled())).catch((()=>!1))||a.signal.aborted)return;
+#+end_example
+
+The query starts at byte 253 in =extensions/cursor-agent-host/dist/8057.js=.
+
+#+name: defender-query
+#+begin_example
+$s = Get-MpComputerStatus -ErrorAction Stop;
+$rt = [string]$s.RealTimeProtectionEnabled;
+$mode = [string]$s.AMRunningMode
+#+end_example
+
+The agent buckets the result as on, off, passive or unknown. It adds =defender_rt= to CPU and RAM ranges for searches, shell commands and hooks. We could not verify the live flag or how many Windows installations ran the query.
+
+The workbench can still drop samples. With no metrics configuration, the storage check returns true. With a configuration, it requires an explicit true value. See =out/vs/workbench/workbench.desktop.main.js= at byte 22760753.
+
+#+name: store-metric
+#+begin_example
+_shouldStoreMetric(){
+  return this._metricsConfig?this._metricsConfig.enabledInNonPrivacyMode===!0:!0
+}
+#+end_example
+
+* A second check before upload
+The workbench checks the flag twice. We passed a synthetic timing with =defender_rt= set to =on= through =recordDistribution= at 22763145. We changed only the configuration before =_flushAggregatedToProvider= at 22762518. An in-memory provider counted samples.
+
+#+name: timing-gate
+#+begin_example
+At recording    At flush     Queued    Provider received
+No config       No config       1              1
+No config       false           1              0
+true            false           1              0
+false           true            0              0
+true            true            1              1
+#+end_example
+
+The disabled branch clears the buffer. The provider got the label unchanged in both positive cases. This narrows the Windows finding. Even if the PowerShell probe runs, a later configuration can still discard the measurement.
+
+To repeat, use the methods at 22760753–22761855, 22762518–22762790 and 22763145–22763582. Start with empty maps for counters, gauges and distributions. Supply the sample tags unchanged to =_stampedTagsAndKey= and count the rows passed to =batch=. This test isolates the configuration check. The next test covers the provider’s own filters.
+
+* The network adapter
+The last part of =x-cursor-checksum= can identify a network adapter. In Linux =out/main.js=, =RJt= reads =telemetry.macMachineId= at 2453196. If the cache is empty, =Die= at 642669 hashes the first eligible MAC address. The OS machine ID comes from a different function. In the workbench, =setCommonHeaders= supplies both values near 30792319.
+
+The [[file:../experiments/mac_ids.mjs][test]] ran the MAC picker, hash function and header builder with an invented adapter. We supplied placeholders for the time prefix and OS ID. With Privacy Mode both on and off, the suffix matched the [[file:../metadata.org][test SHA-256 digest]]. We found no raw MAC address in the generated headers.
+
+#+name: mac-header
+#+begin_example
+x-cursor-checksum: <prefix><OS ID hash>/c27c02f297b7a634b7b2c5c214e807c983bf64855e84e49620441b9f37d4df3d
+#+end_example
+
+If the MAC-derived ID is unavailable the builder at 30667514 omits the slash and suffix. This result covers the IDE. The [[file:cursor-cli.org][CLI test]] did not find this header.
+
+* Privacy Mode
+[[https://cursor.com/privacy][Cursor lists]] device and usage data. Its [[https://cursor.com/data-use][Privacy Mode commitments]] cover training and retention. We found no switch for the Defender label in the paths we traced.
+We passed a synthetic timing sample through the bundled metrics provider and header builder. With both Privacy Mode and Private Inference on, the mock client retained all four timing tags.
+
+#+name: timing-sample
+#+begin_example
+agent_exec.controlled.exec.machine_duration_ms
+  defender_rt    on
+  cpu_cores      5-8
+  ram_gb         9-16
+  exec_case      grepArgs
+#+end_example
+
+Both test identifiers remained in =x-cursor-checksum=. Private Inference dropped the file-path and repository-URL tags we added as controls. We stopped before serialization. [[file:../desktop-review.md::15][Mock setup and four combinations]].
+
+* Process monitoring
+Cursor ships a native process scanner, a local log writer and a separate queue for reports that could not go out while disconnected. Collection and reporting have independent gates. All three switches in =extension_monitor_control= fall back to off in the Linux builds of 3.36.19 and 3.37.9 (workbench bytes 5696447 and 5750141). We do not know which customers received an enabling configuration.
+
+#+name: process-defaults
+#+begin_example
+local_enabled:!1
+backend_reporting_enabled:!1
+network_diagnostics_reporting_enabled:!1
+#+end_example
+
+** Which processes it reads
+The 3.36.19 main process loads =cursor-proclist= near 2825070. The scheduled scan calls =cursor_proclist_scan_async()= without a list of roots. The wrapper in =node_modules/cursor-proclist/index.js= describes the current process as the default root. The 3.36.19 and 3.37.9 Linux packages contain identical copies of the wrapper and native module.
+
+The Linux scanner looks outside that tree to build it. It enumerates =/proc= and reads =/proc/<pid>/stat= for candidate PIDs. A second pass over the selected tree can read command lines and process environments. We found three environment variable comparisons. We found no field for the full environment or the machine-wide process list in the report.
+
+#+name: process-native
+#+begin_example
+Linux x64     Disassembly of cursor_proclist.node
+0xe42a        opendir("/proc")
+0xe45b        readdir64
+0xe4dd        call 0x10030   /proc/<pid>/stat
+0xf488        /cmdline       open64 at 0xf533
+0xfad7        /environ       open64 at 0xfb7f
+0xfc7d        strncmp        CURSOR_SPAWNED_BY_EXTENSION_ID=
+0xfcaa        strncmp        CURSOR_CONVERSATION_ID=
+0xfcd4        strncmp        CURSOR_REQUEST_ID=
+#+end_example
+
+The 3.24.9 macOS arm64 module uses a different route. In =getDescendantPids=, the instruction at =0x6328= loads 6 before the call to =proc_listpids= at =0x6338=. Apple [[https://github.com/apple-oss-distributions/xnu/blob/main/bsd/sys/proc_info.h#L52][defines that value]] as =PROC_PPID_ONLY=. The [[https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/proc_info.c#L393-L397][kernel filters by parent PID]]. We did not run either native scanner.
+
+** What survives the filters
+We tested both releases with local and backend reporting enabled. We supplied two synthetic scans. The test process used 32 MB in both scans and 25 milliseconds of CPU between scans. A second process ran Git. The following fields reached a substitute for =AiService.ReportProcessMetricsV2= after the simulated connection returned. Only the version in this example changed between builds.
+
+#+name: process-sample
+#+begin_example
+sessionId = "fixture"   os = "linux"   arch = "x64"   clientVersion = "3.36.19"
+origin = "local"        numSubsamples = 2
+
+pid = 41    ppid = 1
+processName = "fixture-task"    extensionId = "third.party"
+ownerAgentId = "00000000-0000-4000-8000-000000000003"
+requestId = "00000000000040008000000000000004"
+processNameHash = <SHA-256 of the original name>
+sampleCpuTimeMs = 25    sampleAvgMemMb = 32    samplePeakMemMb = 32
+argv = []
+#+end_example
+
+The PIDs, resource figures, session ID, owner agent ID and request ID survived all four combinations. We supplied the last two IDs in positions eight and nine of the native result tuple. Private Inference kept both a UUID and a 32-character hexadecimal ID. It stripped the controls =invalid-owner= and =invalid-request=. The test starts after native collection. We do not know how often real processes carry these IDs.
+
+#+name: process-filters
+#+begin_example
+Privacy Mode   Private Inference   Custom name, hash, extension    Git arguments
+Off            Off                 kept                           status <...>
+On             Off                 kept                           none
+Off            On                  removed                        none
+On             On                  removed                        none
+#+end_example
+
+The workbench discarded arguments for the custom program in every case. With both switches off it kept the Git subcommand and replaced the test path. Private Inference kept the recognized name =git=. It also permits certain built-in extension identifiers. The local log still held the test name hash and third-party extension ID in all four cases.
+
+** A privacy change while disconnected
+In a fifth run we turned on Privacy Mode after the sample had entered =process-monitor/pending-uploads.json=. With backend reporting off the queued sample stayed put. Once reporting and transport were available, the mock client got the previously filtered Git arguments. Private Inference was off. A new sample collected with Privacy Mode on omitted those arguments.
+
+Both builds filter arguments at collection time and apply Private Inference while constructing the report. The workbench checks the transport before taking stored samples. The main process clears the stored array when handing it back. An individual send failure can drop a sample.
+
+** Verify the monitor
+Extract =node_modules/cursor-proclist/build/Release/cursor_proclist.node= from the app. Its SHA-256 begins =7a6f3085d8284cd9= on Linux and =07c055ae60685d2d= on the older Mac build. On Linux, =objdump -d= shows calls to =getpid= at =0x8376=, =getDescendantPids= at =0x9f34= and =getProcessInformation= at =0x9fcf=. The [[file:../experiments/cursor_process.mjs][offline test]] accepts either Linux release. It uses in-memory files, an invented process list, message containers and a mock RPC client.
+
+#+name: process-offsets
+#+begin_example
+3.36.19   3.37.9    out/main.js
+ 2822956   2925617  Local JSON log writer
+ 2827029   2929690  Native scan call
+ 2832301   2934962  Subsample collector
+ 2833807   2936468  Sample builder
+ 2837165   2939826  Pending file and queue
+
+3.36.19   3.37.9    out/vs/workbench/workbench.desktop.main.js
+ 4039679   4036669  Request and row schemas
+33342366  33761668  Row mapper
+33348750  33768052  Configuration
+33350948  33770250  Poll and privacy filter
+33352429  33771731  Backend queue and send
+33354622  33773924  Pending queue replay
+33357372  33776674  Git argument filter
+#+end_example
+
+=node experiments/cursor_process.mjs /path/to/out/main.js /path/to/out/vs/workbench/workbench.desktop.main.js=
+
+* Check the build
+The Windows installer used the GrokBuild name. Its decoded stream contains a byte-for-byte copy of =8057.js= at 463765361. See the [[file:../desktop-review.md::42][four matched files]] and [[file:../methods.org][extraction steps]].

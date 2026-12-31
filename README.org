@@ -1,0 +1,37 @@
+#+title: Awful AI Tools
+#+headline: What coding agents send home
+#+date: 31 December 2026
+
+With analytics off, Codex sent its installation ID three times in one request. Claude Code kept its ID on prompts. Gemini CLI dropped its hardware report and ID header.
+
+[[file:metadata.org][Compare fields by client]] · [[file:access.org][Other apps’ files and processes]] · [[file:trust.org][Who gets the data?]]
+
+*Network MAC addresses.* [[file:reports/cursor.org][Cursor IDE]], [[file:reports/antigravity.org][Antigravity IDE]] and [[file:reports/vscode.org][VS Code + Copilot]] put the same SHA-256 hash of a test MAC address in outgoing fields. We found no raw address in those fields. We checked two builders in memory and one chat library over loopback. [[file:metadata.org][Compare the three paths]].
+
+- 🔴 Persistent tracking after opt-out or invasive default
+- 🟡 Tracking with an opt-out
+- 🟢 Little or no tracking by default
+
+| Client | Rating | Default behavior | After opt-out |
+|--------+--------+------------------+---------------|
+| [[file:reports/codex.org][Codex CLI]] | 🔴 HTTP | The installation UUID appeared in a diagnostic event and a feature check. | Two custom endpoints received the same ID with reporting off. Some requests also carried the Git remote and commit. |
+| [[file:reports/claude-code.org][Claude Code]] | 🔴 HTTP | All 134 events in one batch carried the same profile ID. | The batch stopped. Changing gateways and API keys left the profile ID on prompts. |
+| [[file:reports/cursor.org][Cursor IDE]] | 🔴 Conditional | 3.24.9 and 3.36.19 can read Claude Code and Codex histories hourly. [[file:changes.org][No matching job in 3.37.9]]. | No Storage kept session IDs, times and prompt lengths in a mock batch. A separate 3.36.19 timing test kept Defender status and both machine hashes. |
+| [[file:reports/claude-desktop.org][Claude Desktop]] | 🔴 Windows 20.3155.1 | A limited Windows fraud test collected hardware IDs and security settings. | No opt-out test. Windows 20.3155.2 removed the hardware probe and kept the Sift configuration. |
+| [[file:reports/antigravity.org][Antigravity IDE]] | 🔴 In memory | With both flags unset, an editor startup report carried a machine ID that can be a MAC hash, plus OS version and SSH status. | Both builds kept the ID on redacted events and retried a pre-opt-out field unchanged. |
+| [[file:reports/vscode.org][VS Code + Copilot]] | 🔴 Chat API | Editor telemetry uses a machine ID usually derived from a MAC address. | The chat library sent a test MAC hash and a second device ID over loopback. We tested the editor switch separately. |
+| [[file:reports/gemini.org][Gemini CLI]] | 🟡 HTTP | Startup hardware reports used the active email from a test account cache, even in API-key mode. | Disabling usage statistics stopped the observed log uploads and removed the model request’s ID header. |
+| [[file:reports/copilot-cli.org][Copilot CLI]] | 🟡 Vendor docs | The CLI tried to reach four GitHub hosts with a local provider. GitHub documents usage reporting. | The client telemetry flag stopped the telemetry host. Offline mode stopped all four. Payloads unknown. |
+| [[file:reports/opencode.org][OpenCode]] | 🟢 OpenAI route | No persistent device ID or usage event observed. OpenCode’s own routes added a repository ID. | That header survived disabling background features. The OpenAI route omitted it. |
+| [[file:reports/pi.org][Pi]] | 🟢 API key | Analytics off. No persistent ID observed on API-key prompts. | A separate ChatGPT sign-in URL kept the installation UUID with analytics off. We stopped before authorization. |
+| [[file:reports/cursor-cli.org][Cursor CLI]] | — Pending | A signed-in prompt with =x-ghost-mode: false= produced three event batches and three log uploads. | An isolated test kept shell metadata with the privacy flag on. Live comparison pending. |
+| [[file:reports/antigravity-cli.org][Antigravity CLI]] | — Pending | Startup code records shell and SSH status. Print mode records whether permission checks were skipped. | The environment variable we tested left connection attempts to Google unchanged. Account switch untested. |
+
+*Separate evidence.* A [[file:reports/claude-desktop.org][Claude Desktop cache entry]] contains a chat title in a Sift image URL. The account settings and region are unknown. We excluded it from the ratings.
+
+Ratings cover the named builds and routes. A persistent ID can link sessions even on a service request. Most tests used local servers. The Cursor CLI report includes a signed-in turn. [[file:background.csv][Background requests]] · [[file:requests.csv][Prompt requests]] · [[file:artifacts.csv][Pinned releases]].
+
+* Building from this repository                                           :noexport:
+Edit the table here and the reports under =reports/=. Release hashes are in =artifacts.csv=. See [[file:methods.org][methods]], [[file:changes.org][release changes]] and [[file:CONTRIBUTING.org][contributing]].
+
+Use =make check= to validate links, =make preview= for localhost:8000 or =make package= to build =awful-ai-tools.zip=. Upload the ZIP contents to a static host. Requires GNU Make, Emacs with Org and Python 3.12+. Tested with Emacs 31.1, Org 9.8.10 and Python 3.15. The build runs offline.

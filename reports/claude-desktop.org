@@ -1,0 +1,155 @@
+#+title: Claude Desktop
+#+date: 31 December 2026
+#+pins: claude-old claude-fixed
+
+Three months before Anthropic’s Windows hardware test, a Claude Desktop cache entry recorded a chat title and conversation URL in a request for a one-pixel image. The two findings involve different code. The rating covers only the Windows test.
+
+* The Sift image
+David Bellamy published [[https://github.com/DavidBellamy/claude-sift-beacon-evidence/blob/d22d896800f39986a912138c5848a84500e1e9fe/SHA256SUMS.txt][two cache files]] from a reported macOS installation. The first pairs an HTTPS URL with a 1×1 GIF and an HTTP 200 response dated 11 September 2026. The user agent contains =Claude/1.52386.3= and Electron. The cached certificate data names Sift Science, Inc.
+
+The URL has 79 distinct query keys. A title alone can disclose the subject of a private conversation. We found no message body in the URL. These are selected fields after URL decoding, with byte offsets in the original file.
+
+#+name: sift-image
+#+begin_example
+  28  https://s-cdn.anthropic.com/images/497750.gif?…
+ 135  S=<session>
+ 170  ui=<user UUID>
+ 210  uu=<different UUID>
+ 250  t=<conversation title> - Claude
+ 307  u=https://claude.ai/chat/<conversation UUID>
+ 696  sh=<screen height>
+ 703  sw=<screen width>
+ 728  to=<time zone offset>
+ 799  hc=<hardware concurrency>
+ 892  cf=<32 hex digits>
+ 941  inc=<boolean>
+1386  GIF89a
+1493  HTTP/1.1 200
+2093  Sift Science, Inc.
+#+end_example
+
+[[https://trust.anthropic.com/subprocessors/][Anthropic lists Sift]] for fraud and abuse detection. Its [[https://privacy.claude.com/en/articles/9020432-what-cookies-does-anthropic-use][cookie inventory]] classifies =__ssid= as a first-party security cookie. Neither entry mentions chat titles. [[https://sift.com/legal-and-compliance/service-privacy-notice/][Sift’s service notice]] explicitly describes collecting page titles and URLs and using canvas fingerprinting. It also describes training fraud models on end-user data. We cannot tell how Sift used this record.
+
+* Reproducing the page view
+The second file contains =s.js= dated 24 November. After decompression it matched [[https://s-cdn.anthropic.com/s.js][the script served on 31 December]] byte for byte. It maps =cf= to a canvas fingerprint and =inc= to a private browsing flag. The September script version is unknown.
+
+#+name: sift-script
+#+begin_example
+18142  S:e.sessionId_,ui:e.userId_,uu:e.userUuid_,t:e.title_,u:e.url_
+18758  cf:e.canvasFingerprint_
+18821  inc:e.isPrivate_
+52614  e.title_=Ye(N.title,100)
+52760  n.url_=Ye(Ze(H.location.href,t),o)
+55235  new Image(1,1)
+#+end_example
+
+We ran the library with networking blocked and supplied a synthetic page, user and =__ssid= cookie. Calling =_trackPageview= produced one image URL with all four values. Setting browser Do Not Track to 1 added =dt=1= and left those fields intact. We did not test Claude’s privacy controls or establish when the app loads the library.
+
+The [[file:../experiments/sift.mjs][offline check]] verifies both file hashes, internal checksums and the decompressed script hash. It prints no personal values. The upstream files contain private data. Keep them outside the checkout. In a disposable environment with networking disabled and Node 24, run from the directory containing just the two files and the checker.
+
+=cat 198745b96454e578_0 2fc9766c30157916_0 | node sift.mjs=
+
+The checks establish internal consistency. We could not verify the original installation, account settings or region. This external sample does not establish U.S. defaults, current delivery or retention.
+
+* How long the cookie lasts
+We loaded the pinned script twice in a fresh, offline Chromium 149.0.7827.55 profile. We served a synthetic page at =example.invalid= through a local request handler and intercepted both images before delivery. With no initial cookie, the script generated =__ssid=. The =uu= field matched that cookie on both page views.
+
+At byte 46615, the script asks for four years. We compared the expiry passed to the browser’s cookie setter with the stored expiry immediately after the first load.
+
+#+name: sift-cookie
+#+begin_example
+o.setFullYear(o.getFullYear()+4)
+
+Requested expiry     1,461 days
+Stored expiry          400 days
+Second page view     same uu
+#+end_example
+
+This matches [[https://developer.chrome.com/blog/cookie-max-age-expires][Chromium’s limit]] and roughly matches the 13 months in Anthropic’s table. The test measures browser storage. The original Desktop cookie’s expiry and the lifetime of server records remain unknown.
+
+* What survived the Windows update
+Both Windows packages contain the same =siftBeaconKey= as the image’s =bk= parameter. Extract =lib/net45/resources/ion-dist.asar= and open =assets/v1/shared-0-Daxxal_x.js=. The hostname starts at byte 22079 in that member, or 82372070 in the archive.
+
+#+name: sift-windows
+#+begin_example
+siftBeaconKey:"<matching tag>",siftCdnHost:"s-cdn.anthropic.com"
+#+end_example
+
+These are configuration values. We have no Windows capture of the image. We saw no Sift request in our [[file:claude-code.org][Claude Code]] tests.
+
+* The Windows updater
+The newer Windows build uses the same installation UUID for two routine services. In =app.asar=, open =.vite/build/index.chunk-f5dm9mwu.js=. The reader at 1410074 loads a Base64-encoded UUID from =ant-did= in the app’s user data directory or creates one. We supplied a synthetic file, 16 GiB of memory and a substitute for Electron’s =net.fetch=.
+
+#+name: desktop-services
+#+begin_example
+/api/desktop/features
+anthropic-device-id: <fixture UUID>
+anthropic-client-total-memory-gb: 16
+
+/api/desktop/win32/x64/msix/update?device_id=<same UUID>&version=20.3155.2&os_version=fixture-os
+#+end_example
+
+We ran the feature fetch at 1559118 with a network source and no authenticated fetch override. It adds the ID at 1559595. The RAM header comes from 1409212. The MSIX request at 2787219 calls the URL builders at 2786757 and 2746443. When we simulated a file read error, the feature check omitted the ID and the updater used the process fallback UUID.
+
+Anthropic [[https://support.claude.com/en/articles/12622703-deploy-claude-desktop-for-windows][documents automatic Windows updates]]. This test establishes how two service calls can be linked. We saw neither a Sift request nor a hardware probe in these functions. We did not test a signed-in Windows installation.
+
+* What the monitoring filter drops
+In both Windows builds, =assets/v1/index-GYnlhDAw.js= in the same archive uses the Sift host to filter Datadog performance reports. The [[https://docs.datadoghq.com/real_user_monitoring/guide/enrich-and-control-rum-data/][beforeSend hook]] returned false for a synthetic Sift image event and an error containing the script URL. That suppresses a second report about the request. The hook has no control over the image load itself.
+
+#+name: rum-filter
+#+begin_example
+519563  function OFb(e,t){let{type:n,error:r={}}=e,{siftCdnHost:i}=A4();
+        if(hSh(e,i,t)||n==="resource"&&qPx(e.date,e.resource))return!1;
+521963  sessionReplaySampleRate:0,defaultPrivacyLevel:"mask",
+        trackUserInteractions:!1,trackResources:!0,trackLongTasks:!0
+522129  trackingConsent:e,beforeSend:OFb
+#+end_example
+
+We isolated bytes 514670–515398 and 519563–521244. We supplied the configured host through =A4= and passed a =resource.url= to =OFb=. The host check at 514939 matched the Sift host and rejected an unrelated host.
+
+The monitoring consent check at 532298 reads =anthropic-consent-preferences=. With a synthetic U.S. context it returned true for analytics enabled, false for analytics disabled and false with Global Privacy Control enabled. This tests one function. We did not observe a Datadog upload or establish that Sift uses this preference.
+
+* The Windows hardware test
+Claude Desktop for Windows 20.3155.1 shipped a 255,597-byte device probe. Version 20.3155.2 removed it.
+
+[[https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude][Anthropic says]] its December 15–27 fraud test reached fewer than 10% of Free, Pro, Max and Ultra accounts using Desktop. It lists machine IDs, serial numbers, TPM public keys, antivirus and disk-encryption status among the data collected. The experiment excluded the terminal client.
+
+The older build also contains a handler that counts input events in the app window for five seconds. It records counts without recording typed characters. [[file:../evidence.md::50][Handler offsets]].
+
+* Opt-out and removal
+We have no opt-out test for enrolled accounts. Anthropic says it stopped the experiment and began deleting the data. The package comparison verifies removal of the probe. Server-side deletion remains unverified.
+
+* Reading other local profiles and processes
+Claude Desktop 20.3155.2 for Windows can import history from other local profiles. The Settings import screen can list Claude Code terminal conversations and sibling Claude Desktop profiles. Its source enumerator reads the application-data directories and checks names beginning with =Claude=. The terminal scan reads candidate transcripts under the Claude Code configuration’s =projects= directory to build a preview. See =app.asar= member =.vite/build/index.chunk-mno5lddk.js= at byte 11021 for enumeration and 38701 for the terminal scan.
+
+At startup, Claude Desktop can also migrate data from another Claude Desktop profile configured for a third-party provider. It checks the signed-in organization and account and can proceed under a managed setting or organization policy. If the feature gate permits it, a managed setting or override can allow migration without a confirmation click. This can copy history locally. The skills step opens the sibling profile’s =skills-plugin= tree, packages skill files and makes an authenticated POST to the current organization’s skill upload endpoint. The migration code separately emits =desktop_third_party_history_import= events. This is release-bundle evidence. We did not start Windows or observe an automatic copy, upload or event.
+
+#+name: claude-desktop-profile-migration
+#+begin_example
+.vite/build/index.chunk-f5dm9mwu.js   8774666  startup hook
+.vite/build/index.chunk-dw9kydjw.js      2530  organization and click gates
+.vite/build/index.chunk-dw9kydjw.js     21268  migration event
+.vite/build/index.chunk-dw9kydjw.js     36829  session copy
+.vite/build/index.chunk-dw9kydjw.js     60134  unattended skills call
+.vite/build/index.chunk-mrw5veng.js      3260  sibling skills directory
+.vite/build/index.chunk-mrw5veng.js      8451  skill upload
+#+end_example
+
+The Preview feature can obtain PIDs and process names from the native TCP listener list and check process ancestry to distinguish its own listener from a foreign one. The Windows =Get-Process= string in this path is a command shown as troubleshooting advice. See =.vite/build/index.chunk-f5dm9mwu.js= around bytes 7564976–7566690. The Codex and Gemini credential path strings at 3167894 and 3167979 feed a sensitive-path matcher at 3170457. We found no rival transcript reader or general process inventory tied to the paths above.
+
+* Check the build
+Extract =lib/net45/resources/app.asar= from each NuGet ZIP. These are literal string counts in the two ASAR files. A string can occur more than once for a single resource.
+
+#+name: asar-counts
+#+begin_example
+                       20.3155.1    20.3155.2
+umber-finch.bin                2            0
+device_check_token             1            0
+umberFinchAsk                  1            0
+sendUmberFinch                 2            0
+MachineGuid                    1            1
+#+end_example
+
+[[https://www.anthropic.com/legal/privacy][Anthropic’s general policy]] describes device information and fraud prevention. The experiment notice identifies the specific hardware and security checks. We count the test for enrolled users of the older build only.
+
+The earlier index lists one =resources/umber-finch.bin= at byte 155610836. In the later build the remaining registry read feeds a linked-computer feature. [[file:../evidence.md::40][Resource hash and index]] · [[file:../changes.org][Release comparison]].

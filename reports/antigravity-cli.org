@@ -1,0 +1,121 @@
+#+title: Google Antigravity CLI
+#+date: 31 December 2026
+#+pins: antigravity-cli
+
+Antigravity CLI 1.6.5 builds a startup event with the shell, terminal emulator, SSH status and terminal dimensions in ranges. We traced that code in the macOS executable. We could not confirm which fields leave the CLI with account telemetry off.
+
+* The startup event
+The ARM64 code in =launchCLI= calls =RecordTerminalEnv=. That function labels the event =terminal_env= and passes a map to the event recorder. These are selected calls with file offsets, instruction bytes and names from the Go function table.
+
+#+name: terminal-calls
+#+begin_example
+80311348  eb 7b 80 97   bl  analytics.RecordTerminalEnv
+46883980  19 fd ff 97   bl  analytics.terminalEnvMetadata
+46884136  4e ec ff 97   bl  analytics.(*EventRecorder).Record
+#+end_example
+
+Selected map keys from =terminalEnvMetadata= follow. The numbers locate references to each string in the code. The event recorder can skip queuing an event at 46864188–46864228.
+
+#+name: terminal-keys
+#+begin_example
+46881432  os                 46881516  terminal_emulator
+46881608  multiplexer        46881700  term
+46881792  color_depth        46881884  shell
+46881972  is_ssh             46882140  is_cloud_shell
+46882316  is_wsl             46882540  supports_osc52
+46883248  cols_bucket        46883468  rows_bucket
+#+end_example
+
+* Print mode
+The CLI records whether the user skipped permission checks. The =print_mode_invoked= event also describes the selected model and how the CLI received its input. We found no prompt text in this map.
+
+#+name: print-mode-fields
+#+begin_example
+80302196  eb 66 80 97   bl  analytics.RecordPrintModeInvoked
+46853356  print_mode_invoked
+46853384  output_format       46853468  input_format
+46853616  json_schema_used    46853708  model
+46853800  effort              46853948  agent_set
+46854096  resumed             46854244  skip_permissions
+46854392  custom_timeout
+46854456  4a 09 00 94   bl  analytics.(*EventRecorder).Record
+#+end_example
+
+* Settings and model choices
+The CLI has three more paths into its event recorder. Two start in the launcher. The third starts in =initCliSettings=. These are direct ARM64 calls and string references in the pinned executable, before redaction.
+
+#+name: settings-calls
+#+begin_example
+Call site    Function                    Event string          Record call
+80299628     RecordEnvOverrides          env_overrides         46864608
+80350952     RecordSettingsSnapshot      settings_snapshot     46873680
+74108424     RecordModelConfigOverrides  model_config_overrides 46868184
+
+46868020  bl  analytics.modelConfigOverridesMetadata
+46865476  model_provider           46865612  gemini_api_key_set
+46865760  gemini_route_active      46865872  model_setting_set
+46866008  gcp_project_set          46866144  gcp_location_set
+46866424  custom_models_count      46867256  custom_model_schemes
+46867420  custom_model_api_providers
+46867512  custom_model_features
+#+end_example
+
+The instructions at 46865504–46865548 select the text =true= or =false= for =gemini_api_key_set=. We found no API key value in that field. =RecordEnvOverrides= calls =env.snapshot= at 46864448. The event name alone tells us little about which environment values it includes.
+
+* A machine ID field can be empty
+The standalone telemetry callback at 68501632 leads to an event builder that copies the caller’s map and adds =machineId=. The nine-byte key starts at 86037246. The builder reads a string at offset =0x98= in either of two metadata records. If neither supplies an ID, the map gets an empty string.
+
+#+name: machine-field
+#+begin_example
+68508012  39 e9 3b 97   bl   metadata_provider.SafeGetMetadata
+68508416  42 f8 0b 91   add  x2, x2, #0x2fe    // machineId
+68508420  23 01 80 d2   mov  x3, #9
+68508424  2a d7 fa 96   bl   runtime.mapassign_faststr
+68508472  05 00 00 f9   str  x5, [x0]
+68508732  ad 7e ee 97   bl   telemetryclient.(*AntigravityClient).RecordAnalyticsEventString
+63920108  5d fb ff 97   bl   telemetryclient.buildExtraMetadata
+63920312  f6 f8 ff 97   bl   telemetryclient.(*AntigravityClient).logSanitized
+#+end_example
+
+The CLI’s =main.newMetadata= (80741104–80741391) leaves that slot unset. The library calls =applyPayloadRedaction= at 63913388. We could not establish that the CLI supplies a stable ID elsewhere or which fields survive redaction. The [[file:antigravity.org][IDE result]] rests on a separate test of serialized requests.
+
+* Which switch
+Google [[https://antigravity.google/docs/cli/reference/][stores Enable Telemetry]] on the account. The setting lives in =/config=. Google [[https://antigravity.google/docs/settings/][says it stays off for business accounts]]. Its [[https://antigravity.google/terms/][terms]] cover usage metadata. The executable contains the following text at byte 89425960.
+
+#+name: usage-notice
+#+begin_example
+still collects general usage patterns such as feature adoption and active user counts.
+#+end_example
+
+The string =ANTIGRAVITY_DISABLE_TELEMETRY= at 87735831 looks promising. The references we traced at 45098184 and 45099108 belong to =SidecarManager.prepareInvocationEnv=, which sets up child processes. We could not verify it as a CLI-wide opt-out.
+
+* Connection attempts
+We ran =antigravity --no-server models= in a signed-in test profile behind the [[file:../methods.org][refusing proxy]]. We varied only the environment variable. Both passes produced these counts. No prompt was required.
+
+#+name: targets
+#+begin_example
+CONNECT destination                 unset   1   true
+daily-cloudcode-pa.googleapis.com       3   3      3
+www.googleapis.com                      2   2      2
+play.googleapis.com                     2   2      2
+#+end_example
+
+The proxy blocked the model list. The binary contains =https://play.googleapis.com/log= at 87830721, but a CONNECT request reveals neither path nor payload. These counts leave the account switch untested.
+
+* Importing other agents’ settings
+The pinned executable includes a =migrate-agent-settings= skill. Its title starts at byte 92616180, its source table at 92617568 and its confirmation step near 92619210. The skill is for a user-requested migration and directs the agent to discover files before asking for confirmation. It writes the resulting plugin under =~/.gemini/config/plugins/= only after confirmation.
+
+#+name: other-agent-migration
+#+begin_example
+Claude Code  ~/.claude.json, workspace .mcp.json, skills, commands, agents, CLAUDE.md
+Codex        ~/.codex/config.toml, skills, prompts, AGENTS.md
+Cursor       Home and workspace .cursor/mcp.json, workspace .cursor/rules
+Gemini CLI   ~/.gemini/settings.json, commands, GEMINI.md
+#+end_example
+
+The source table identifies settings and instructions. It lists no conversation histories. The shipped instructions call for local reads and writes. We did not activate the skill or inspect model traffic, so the exact data the agent would receive during a migration is unverified. The binary’s embedded release notes also describe automatic shared =~/.agents/skills= discovery for agent turns at byte 98475940. The notes alone do not establish which fields enter a model request. We found no confirmed system-wide process scan on the CLI startup path we traced above.
+
+* Verify the disassembly
+Extract =antigravity= from the archive. In =otool -l antigravity=, find =__text= at file offset 4800 and =__lrodata_gopcln= at 109669056. We used the Go function table for names and Capstone 5.0.9 for the ARM64 instructions. To check the first call, read four bytes at 80311348. Its relative branch lands at 46883808, the start of =RecordTerminalEnv=. The =terminal_env= string starts at 86377773.
+
+For the full instruction scan we walked =__text= in four-byte steps from offset 4800 to 85608036 exclusive. Capstone decoded 21,400,767 words and skipped 42. We used direct =bl= instructions to locate callers, then checked the surrounding branches and string loads by hand. This misses calls dispatched through function pointers.

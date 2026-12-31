@@ -1,0 +1,10 @@
+client,fixture,traces,metrics,logs,prompt_any_export,copilot_skill,copilot_prompt,opencode_prompt,opencode_user
+copilot-cli,no-endpoint,0,0,0,False,False,False,False,False
+copilot-cli,endpoint,1,1,0,False,True,False,False,False
+copilot-cli,off,1,1,0,False,True,False,False,False
+copilot-cli,sdk-off,1,1,0,False,True,False,False,False
+copilot-cli,content,1,1,0,True,True,True,False,False
+opencode-cli,no-endpoint,0,0,0,False,False,False,False,False
+opencode-cli,endpoint,1,0,0,False,False,False,False,False
+opencode-cli,ai,1,0,0,True,False,False,True,True
+opencode-cli,ai-sdk-off,1,0,0,True,False,False,True,True

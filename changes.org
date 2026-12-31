@@ -1,0 +1,43 @@
+#+title: Release changes
+#+date: 31 December 2026
+
+* Claude Desktop for Windows
+The [[file:reports/claude-desktop.org][20.3155.2 update]] removed the packaged fraud probe from =app.asar=. A separate linked-computer feature continued to read the Windows machine identifier. Both builds kept the same Sift configuration in =ion-dist.asar=.
+
+| Marker | 20.3155.1 | 20.3155.2 |
+|--------+-----------+-----------|
+| =resources/umber-finch.bin= | Present | Absent |
+| =device_check_token= | 1 | 0 |
+| =umberFinchAsk= | 1 | 0 |
+| =sendUmberFinch= | 2 | 0 |
+| =MachineGuid= | 1 | 1 |
+| =s-cdn.anthropic.com= in =ion-dist.asar= | 1 | 1 |
+
+[[file:evidence.md::42][Package comparison]] · [[file:artifacts.csv::2][Both Windows releases]]. Counts refer to strings in the package. They say nothing about how often the software sent a report.
+
+* Cursor IDE
+The [[file:reports/cursor.org][hourly history reader]] is present in 3.24.9 and 3.36.19. In our tests, the newer batch builder added a stored Cursor ID to events about Claude Code and Codex. Both versions kept the CLI session IDs with No Storage selected.
+
+| Workbench behavior | 3.24.9 | 3.36.19 |
+|--------------------+--------+---------|
+| Gate fallback without an experiment client | On | On |
+| Session ID, time and prompt length | Present | Present |
+| =anonymousId= assigned by batch builder | No | Yes |
+| Private Inference filter in batch builder | Absent | Present |
+
+The comparison covers the JavaScript builders. The older service could associate requests with an account through other fields.
+
+** No matching job in 3.37.9
+The Linux workbench in 3.37.9 still declares =enable_ex_hs= at byte 5682651. We found no second reference to it. These are literal counts in =out/vs/workbench/workbench.desktop.main.js= from the [[file:artifacts.csv][three Linux packages]].
+
+| String | 3.24.9 | 3.36.19 | 3.37.9 |
+|--------+--------+---------+--------|
+| =enable_ex_hs= | 2 | 2 | 1 |
+| =external-cli-analytics-poll= | 1 | 1 | 0 |
+| =ex_hs2= | 2 | 2 | 0 |
+| =sessions-index.json= | 1 | 1 | 0 |
+| =history.jsonl= | 2 | 2 | 0 |
+
+We also searched all 6,094 regular files in the 3.37.9 Debian package’s data archive. We found no job name, event name, =externalCliAnalytics= storage keys or Claude index filename. The only =history.jsonl= matches were =process-history.jsonl= and =chat_history.jsonl= in =out/main.js=. A string search can miss a renamed or compressed implementation.
+
+The [[file:experiments/cursor_process.mjs][process monitor test]] gave the same results in 3.36.19 and 3.37.9, including replay after a privacy change.

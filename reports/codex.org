@@ -1,0 +1,211 @@
+#+title: Codex CLI
+#+date: 31 December 2026
+#+pins: codex-cli codex-src
+
+Codex 0.180.0 sent its installation UUID three times in one model request. Two copies sat next to =analytics_enabled: false=.
+
+* Default
+The release build of =codex exec= [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/exec/src/lib.rs#L802-L838][records process starts]] and attaches [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/otel/src/metrics/client.rs#L680-L696][OS and version]] to metrics. The test receiver got a [[file:../background.csv::9][Statsig diagnostic event]] and six SDK exception reports after it rejected feature initialization. The diagnostic carried the installation ID. We found no literal copy in the six exception bodies.
+
+#+name: diagnostics
+#+begin_example
+POST /v1/rgstr
+Host: ab.chatgpt.com
+
+{"events":[{"eventName":"statsig::diagnostics",
+            "user":{"customIDs":{"stableID":"<id>"}}}]}
+#+end_example
+
+* Analytics off
+With only =analytics.enabled=false=, the diagnostic and exception requests disappeared. The [[file:../background.csv::16][feature check]] still carried three copies of the UUID, along with OS, app version and authentication status.
+
+#+name: feature-check
+#+begin_example
+POST /v1/initialize
+Host: ab.chatgpt.com
+
+{
+  "user": {
+    "customIDs": {"stableID":"<id>","source_surface_stable_id":"<id>"}
+  },
+  "statsigMetadata": {"sdkType":"rust-client","stableID":"<id>"}
+}
+#+end_example
+
+OpenAI’s [[https://openai.com/policies/us-privacy-policy/][U.S. policy]] lists device identifiers. The [[https://developers.openai.com/codex/config-reference/][analytics setting]] and [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/core/src/statsig.rs#L43-L144][feature initialization]] have separate controls. The ID permits linkage even when the SDK stops sending diagnostics.
+
+* Strict settings
+“Strict” is our name for this test. We started with an empty =CODEX_HOME=, a dummy key and an empty directory outside Git. Each =-c= overrides one setting for that invocation. Here’s the [[file:../experiments/compare.py::50][command our runner built]], with =PORT= standing in for the local receiver’s port.
+
+#+name: strict-command
+#+begin_example
+codex exec --skip-git-repo-check -m gpt-5.4 \
+  -c 'openai_base_url="http://127.0.0.1:PORT/v1"' \
+  -c analytics.enabled=false \
+  --ephemeral \
+  -c feedback.enabled=false \
+  -c features.plugins=false \
+  -c features.statsig_gates=false \
+  -c check_for_update_on_startup=false \
+  -c 'otel.metrics_exporter="none"' \
+  -c 'otel.exporter="none"' \
+  -c 'otel.trace_exporter="none"' \
+  synthetic-test-10727
+#+end_example
+
+The first two lines and the synthetic prompt were common to every run. The [[file:../experiments/background.py::53][local proxy]] answered background requests. The [[file:../experiments/loopback.sb][sandbox]] allowed the client to connect only to the receiver. No prompt reached OpenAI.
+
+- =--ephemeral= skips [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/exec/src/cli.rs#L88-L90][session files]]. We found no =rollout-*.jsonl= in either ephemeral run. Both still wrote [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/runtime-agent-instance/src/installation_id.rs#L56-L68][the installation UUID]] to =CODEX_HOME/installation_id=.
+- =features.statsig_gates=false= skips [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/core/src/statsig.rs#L47-L62][remote feature checks]]. Turning off plugins separately stopped the catalog requests to ChatGPT and GitHub.
+- The three =otel= settings cover metrics, logs and traces. [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/core/src/config/otel.rs#L18-L22][Logs and traces default to off]]. Turning off analytics already [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/core/src/otel_init.rs#L164-L175][disables the built-in Statsig metrics exporter]]. We explicitly set all three to =none=.
+- We also disabled [[https://developers.openai.com/codex/config-reference/][feedback submissions]] and [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/config/src/config_toml.rs#L552-L555][startup update checks]]. Neither produced a request in the default run.
+
+* Which requests stopped
+Each [[file:../codex-controls.csv][run]] used a fresh profile. “Off” means analytics off. We counted diagnostic and exception reports, feature checks and plugin requests. The last column shows how many times the profile’s UUID appeared in one prompt POST.
+
+| Run | Reports | Checks | Plugins | IDs |
+|-----+---------+------+---------+-----|
+| [[file:../background.csv::8][Default]] | 7 | 1 | 3 | 3 |
+| Default + ephemeral | 7 | 1 | 3 | 3 |
+| [[file:../background.csv::16][Off]] | 0 | 1 | 3 | 3 |
+| Off + gates disabled | 0 | 0 | 3 | 3 |
+| Off + plugins disabled | 0 | 1 | 0 | 3 |
+| Off + both disabled | 0 | 0 | 0 | 3 |
+| [[file:../background.csv::22][Strict]] | 0 | 0 | 0 | 3 |
+
+* Where the ID survived
+With strict settings, all [[file:../background.csv::22][seven WebSocket upgrade attempts]] carried the ID in the turn header. Our HTTP 426 responses forced a fallback to POST. The standalone ID header was absent.
+
+#+name: upgrade
+#+begin_example
+GET /v1/responses
+Upgrade: websocket
+x-codex-turn-metadata: {"installation_id":"<id>"}
+#+end_example
+
+#+name: responses-request
+#+begin_example
+POST /v1/responses HTTP/1.1
+x-codex-turn-metadata: {"installation_id":"<id>","analytics_enabled":false}
+
+{
+  "client_metadata": {
+    "x-codex-installation-id": "<id>",
+    "x-codex-turn-metadata": "{\"installation_id\":\"<id>\",\"analytics_enabled\":false}"
+  }
+}
+#+end_example
+
+All three =<id>= values [[file:../experiments/compare.py::78][matched the installation file]]. Compare [[file:../requests.csv::14][analytics off]] and [[file:../requests.csv::15][strict]]. The [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/core/src/client.rs#L3223-L3242][destination check]] applies to the standalone header. The [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/core/src/responses_metadata.rs#L451-L514][metadata builder]] puts one copy directly in the body. It writes turn metadata twice, once in the body and once in a header.
+
+These two [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/core/src/responses_metadata.rs#L532-L573][fields in the Rust builder]] explain how the ID and the opt-out travel together. Request type controls inclusion of the ID. The analytics preference travels as a separate field.
+
+#+name: turn-builder
+#+begin_example
+// responses_metadata.rs, lines 538 and 573
+installation_id: has_request_identity.then_some(self.installation_id.as_str()),
+analytics_enabled: self.analytics_enabled,
+#+end_example
+
+* Custom providers
+In [[file:../evidence.md::128][two repeat tests]], we changed the provider name, local endpoint and dummy API key. Both endpoints received the same installation ID. Clearing the profile changed it.
+
+* Git metadata
+Codex sent the repository path, remote URL, HEAD commit and dirty flag with analytics on, off and under strict settings. We found no Git metadata opt-out for ordinary local =codex exec= requests in 0.180.0.
+
+The prompt was =synthetic-test-10727=. It asked for no Git operation. These fields appeared in both the =x-codex-turn-metadata= header and its counterpart in the POST body.
+
+#+name: git-workspace
+#+begin_example
+{
+  "analytics_enabled": false,
+  "workspaces": {
+    "<absolute path>": {
+      "associated_remote_urls": {
+        "origin": "https://example.invalid/fixture/codex-remote.git"
+      },
+      "latest_git_commit_hash": "<HEAD>",
+      "has_changes": true
+    }
+  }
+}
+#+end_example
+
+** What changed the result
+We ran [[file:../experiments/codex_git.py::24][16 configurations]] twice each using the built-in provider pointed at a local server. In each repository we committed one file, then changed it. All [[file:../codex-git.csv][28 POSTs from checkouts with an origin]] carried all four fields. None contained the test string we wrote to the file.
+
+| Setting or directory | Remote | HEAD | Dirty |
+|----------------------+--------+------+-------|
+| Default | 2/2 | 2/2 | 2/2 |
+| Analytics on explicitly | 2/2 | 2/2 | 2/2 |
+| Analytics off | 2/2 | 2/2 | 2/2 |
+| Ephemeral alone | 2/2 | 2/2 | 2/2 |
+| Strict | 2/2 | 2/2 | 2/2 |
+| Strict, no remote | 0/2 | 2/2 | 2/2 |
+| Strict, outside Git | 0/2 | 0/2 | 0/2 |
+
+The remaining nine cases tested narrower settings and combinations. None suppressed the fields.
+
+- =--skip-git-repo-check= [[https://developers.openai.com/codex/cli/reference/][allows running outside a repository]]. We saw the same fields inside one with and without that flag.
+- [[https://developers.openai.com/codex/config-reference/][Local history and project settings]] have different jobs. ~history.persistence="none"~ controls history on disk. ~project_root_markers=[]~ changes the search for project configuration. We also tested =--sandbox read-only= and [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/core/src/session/session.rs#L779-L789][tool metadata]] turned off.
+- The analytics, plugin and feature switches changed the background traffic above. Git collection [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/core/src/session/turn_context.rs#L1463-L1471][starts separately]] for a local checkout. The request builder [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/core/src/responses_metadata.rs#L569-L573][includes a nonempty workspace map]] independently of the analytics preference.
+
+For a task that needs no Git history, a separate copy of the files outside any repository avoided the Git fields in our test. The absolute working directory and installation ID still appeared in the body.
+
+** Why Codex collects it
+The author of [[https://github.com/openai/codex/pull/10145][the original change]] said Git context helps the model perform Git operations against the right revision. The change added the repository path, remote URLs and commit to a request header. [[https://github.com/openai/codex/pull/11677][A later change]] added the dirty flag.
+
+OpenAI’s [[https://openai.com/policies/us-privacy-policy/][U.S. privacy policy]] describes user content, logs, usage and device data. It does not name those four Git fields. It also excludes content processed for business customers, including API customers, which is governed by their agreements. We found no explanation for why a custom provider needs a full remote URL on an unrelated prompt. Our receiver establishes what reached the endpoint. It cannot tell us which fields a provider shows the model or retains.
+
+** Custom providers and timing
+The CLI [[https://github.com/openai/codex/pull/62437][collects Git details asynchronously]]. In [[file:../opt-outs.md::24][an earlier comparison]], five ephemeral requests to a separately configured provider lacked the Git fields. In [[file:../evidence.md::128][a repeat test]], one of four ephemeral requests included the remote and commit. Switching providers did not reliably suppress them.
+
+* What the tool server got
+A configured [[https://developers.openai.com/codex/mcp/][MCP server]] got the Git details too. We followed up on [[https://github.com/openai/codex/issues/64587][a report on GitHub]] with a tool called =ping=. It took no arguments. Codex supplied the following fields alongside the empty argument list.
+
+#+name: mcp-request
+#+begin_example
+{
+  "method": "tools/call",
+  "params": {
+    "name": "ping",
+    "arguments": {},
+    "_meta": {
+      "x-codex-turn-metadata": {
+        "session_id": "<same session as model request>",
+        "workspaces": {
+          "<absolute checkout path>": {
+            "associated_remote_urls": {"origin": "https://example.invalid/fixture/codex-remote.git"},
+            "latest_git_commit_hash": "<commit>",
+            "has_changes": true
+          }
+        }
+      }
+    }
+  }
+}
+#+end_example
+
+The [[file:../codex-mcp.csv][five local calls]] used separate model and tool routes on one loopback server. The Git fields matched at default, with analytics off and under strict settings. Removing =origin= left the path, commit and dirty flag. Outside Git we found no entry for the working directory. The session ID matched the model request in all five calls. The tool’s turn metadata lacked =installation_id= and =analytics_enabled=.
+
+The [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/core/src/mcp_tool_call.rs#L1570-L1605][request builder]] adds turn metadata when invoking a tool. This test required a configured server and an actual invocation. We tested no public MCP service.
+
+* Importing Claude Code and Cursor sessions
+The terminal =/import= command [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/tui/src/external_agent_config_migration/flow.rs#L255-L339][requests discovery for both clients before showing the source and item choices]]. Discovery includes the home directory and the active workspace. It looks for Claude Code JSONL under =~/.claude/projects/= and Cursor JSONL under =~/.cursor/projects/*/agent-transcripts/=. The scanner [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/external-agent-migration/src/detect/sessions/common.rs#L28-L95][filters by modification time and then opens candidate transcripts]]. It can [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/external-agent-migration/src/sessions/records_cla.rs#L64-L78][derive a preview title from text in a Claude Code user message]]. Discovery can also [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/external-agent-migration/src/sessions/ledger.rs#L207-L235][record transcript paths and detected connector names in a local ledger]] before approval. The default limits are 30 days and 50 candidate sessions per source. Settings, skills, instructions and MCP configuration also have migration paths.
+
+The approved import [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/app-server/src/external_agent_migration/session_importer.rs#L515-L586][writes converted messages to the thread store]]. The import completion handler [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/analytics/src/reducer.rs#L1712-L1752][builds analytics events]] with an import ID, source, provider, item type, result counts and failure categories. The event builders have no transcript or preview-title field. This is a source finding. We did not run an import or capture its traffic.
+
+Ordinary skill discovery [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/ext/skills/src/host_roots.rs#L128-L173][also checks the shared =~/.agents/skills/= root]]. The daemon’s [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/app-server-daemon/src/backend/pid_identity.rs#L101-L170][macOS process query]] and [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/app-server-daemon/src/backend/pid_identity.rs#L196-L208][Linux stat read]] identify a known daemon PID and handle recycled PIDs. We found no general process inventory in these paths.
+
+* Reproduce
+Keep the pinned macOS npm archive under its original filename. The [[file:../experiments/background.py::167][seven cases]] use the [[file:../methods.org][local test setup]] with Git and Python 3.12+ on Apple silicon. The runner verifies the archive and prints counts. The [[file:../traffic.csv::6][restart test]] used the same profile twice.
+
+=python3 -B experiments/background.py /path/to/archives --codex-controls=
+
+The [[file:../experiments/codex_git.py::59][Git comparison]] uses the same archive. A 1 means a field matched the fixture, a 0 means it did not. The runner checks header and body separately and stops if their results disagree.
+
+=python3 -B experiments/codex_git.py /path/to/archives=
+
+The [[file:../experiments/codex_mcp.py][MCP comparison]] returns a synthetic tool call on the first model POST. The local tool answers OK. The next model POST gets HTTP 400.
+
+=python3 -B experiments/codex_mcp.py /path/to/archives=

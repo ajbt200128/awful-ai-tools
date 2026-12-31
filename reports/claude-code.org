@@ -1,0 +1,90 @@
+#+title: Claude Code
+#+date: 31 December 2026
+#+pins: claude-code
+
+Claude Code 2.1.358 put a profile ID in every prompt POST, including all three sent with =--bare= and =--no-session-persistence=.
+
+* Default
+Our local receiver got [[file:../background.csv::4][134 events in one batch]] addressed to =api.anthropic.com=. A [[file:../evidence.md::95][repeat run]] produced 132. Every event carried the ID in that run’s =.claude.json=. A separate evaluation request included it twice. A third request, =GET /api/directory/server-urls=, had no body.
+
+#+name: claude-eval
+#+begin_example
+POST /api/eval/<sdk>
+{
+  "attributes": {
+    "id": "<profile>",
+    "deviceID": "<profile>",
+    "platform": "darwin",
+    "appVersion": "2.1.358",
+    "entrypoint": "sdk-cli"
+  }
+}
+#+end_example
+
+#+name: claude-events
+#+begin_example
+POST /api/event_logging/v2/batch
+{
+  "events": [{
+    "event_type": "ClaudeCodeInternalEvent",
+    "event_data": {
+      "event_name": "tengu_managed_settings_os_read",
+      "process": "<Base64 JSON>",
+      "additional_metadata": "<Base64 JSON>",
+      "device_id": "<profile>"
+    }
+  }]
+}
+#+end_example
+
+Decoding =process= yielded uptime, memory and CPU counters. Other events included feature names and prompt IDs in =additional_metadata=. We found no literal test prompt in the batch or the two decoded fields. The server rejected the prompt, so the batch includes activity from a failed run.
+
+[[https://code.claude.com/docs/en/data-usage#telemetry-services][Anthropic describes]] usage and reliability metrics separately from subscription-dependent error reporting. Its [[https://www.anthropic.com/legal/privacy][privacy policy]] lists device, usage and troubleshooting data. We count the batch as telemetry and the evaluation as a feature check.
+
+* After opt-out
+Disabling nonessential traffic stopped all three background requests in the [[file:../background.csv::6][repeat run]]. The [[file:../experiments/compare.py::41][strict run]] disabled nonessential traffic, telemetry and error reporting. The server still received the working directory and a string of JSON inside =metadata.user_id=. The account field was empty.
+
+#+name: messages-request
+#+begin_example
+POST /v1/messages HTTP/1.1
+
+{
+  "metadata": {
+    "user_id": "{\"device_id\":\"<profile>\",\"account_uuid\":\"\"}"
+  }
+}
+#+end_example
+
+Parse =user_id= a second time. The device field matched =userID= in =.claude.json=. It survived a [[file:../traffic.csv::2][restart]] and changed with a fresh profile. Anthropic’s [[https://platform.claude.com/docs/en/api/ruby/messages/create][Messages API reference]] says it may use this field to detect abuse. A model provider can link requests by this ID even with event reporting off. Compare [[file:../requests.csv::2][default]], [[file:../requests.csv::6][off]] and [[file:../requests.csv::10][strict]].
+
+* A failed upload
+We repeated the [[file:../experiments/background.py::85][local receiver test]] with HTTP 503 for =POST /api/event_logging/v2/batch=. We copied the disposable home directory between launches, keeping the same profile. The first batch had 133 distinct =event_data.event_id= values. We checked for each one in the next requests and in files under =.claude/telemetry/=.
+
+#+name: failed-batch
+#+begin_example
+Launch                  Events posted   First-batch IDs posted   Still on disk
+Default, HTTP 503             133               133                   133
+Nonessential traffic off        0                 0                   133
+Strict                          0                 0                   133
+Default again                 133                 0                   133
+#+end_example
+
+The opt-out stopped event uploads in both launches. It left the previous batch on disk. We did not see that batch retried during these short runs. We did not test later retries or expiry.
+
+* Switching gateways
+We [[file:../evidence.md::128][changed both the local gateway and the dummy API key]] in bare mode. The second gateway received the same profile ID as the first in all three prompt POSTs. Clearing the profile changed the ID. A second pass gave the same result.
+
+In a Git repository, disabling nonessential traffic left the branch, modified filename, commit subject and Git name in the request. Either =includeGitInstructions: false= or =--bare= removed those fields. [[file:../opt-outs.md::60][Git test]].
+
+* Importing other coding agents
+The pinned executable advertises =claude import= and =/import= for Codex, Gemini CLI and Cursor. The preview can read user and project configuration before a write is approved. The shipped text names =~/.codex/config.toml=, =~/.gemini/settings.json=, Cursor’s =~/.cursor/mcp.json= and shared =.agents/skills/= directories. Without an interactive picker, the preview includes configuration labels in text for the assistant to summarize. The binary names =tengu_import_scan= and =tengu_import_apply= events. We did not establish their payloads or observe delivery.
+
+#+name: claude-code-import-help
+#+begin_example
+Usage: claude import [codex|gemini|cursor] [--dry-run] [--yes[=<digest>]]
+#+end_example
+
+These are static strings from =package/claude= at byte 81398625 for help, 85724881 and 85744989 for paths, 85748414 and 85750615 for event names and 85748650 onward for the explicit request and preview. We found no rival transcript reader tied to this command. The packaged =/init= prompt mentions Cursor and Copilot rules at 82287895. At 84159946 the binary contains a Windows process-tree cleanup query scoped to a specific PID and its children. Release-string evidence does not establish that either ran during ordinary CLI startup.
+
+* Reproduce
+Extract =package/claude= from the macOS archive and follow the [[file:../evidence.md::22][loopback setup]]. The [[file:claude-desktop.org][Windows Desktop probe]] was a separate experiment.
