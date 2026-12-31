@@ -70,5 +70,10 @@ The shipped changelog describes support for Claude Code settings and instruction
 
 The npm executable embeds =copilot.tgz= starting at byte 93711580. Within that tarball, see =package/changelog.json= lines 8696, 17402, 20221, 44242 and 46568. Relevant strings in =package/prebuilds/darwin-arm64/runtime.node= include bytes 144534608 for the =.claude/CLAUDE.md= instruction path, 146524121 for the repository settings probe and 146563324 for skill discovery. We found no rival transcript importer in the reviewed members. The native runtime imports macOS =proc_listpids= and contains MCP process-tree code at byte 143582346. We did not establish the full call path or find evidence of a process inventory upload.
 
+* A lead in the native binary
+In the embedded =package/prebuilds/darwin-arm64/runtime.node= we found =local_diff_snapshot= at byte 142320454, an eligibility check message at 142321260, =/restrictedProperties/diff_records= at 142329529 and =paths_only= at 142329563. Byte 142375749 names =github_telemetry/local_diff/mod.rs=. These strings are a lead only. They establish neither execution nor transmission. We could not verify eligibility or whether the records contain patch text.
+
+[[https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/configure-copilot-cli#disabling-client-side-telemetry][GitHub says]] =--disable-client-telemetry= covers restricted and unrestricted first-party client events for that invocation. The [[file:vscode.org::*Git diffs in Copilot telemetry][VS Code extension test]] exercises a different client.
+
 * Check the build
 Read the embedded gzip tar stream at byte 93711580 in =package/copilot=. The string =X-Client-Machine-Id= occurs in =package/prebuilds/darwin-arm64/runtime.node= at 143627136. The same member contains the experiment host at 145648801 and =COPILOT_TELEMETRY_DISABLED= at 145657429. The machine-ID string alone does not establish transmission. See =copilot help environment= for the separate client and OpenTelemetry controls. [[file:../evidence.md::79][Native and JavaScript offsets]] · [[file:../evidence.md::25][Provider setup]].
