@@ -176,6 +176,37 @@ codex_diff            empty
 
 Our [[file:../experiments/codex_git.py::55][CLI test]] put a unique string in an edited file. The string was absent from [[file:../codex-git.csv][all 32 model request bodies]]. A check of the model request alone would have missed the separate upload in both desktop reports. The CLI rating excludes that evidence.
 
+* What the CLI does with a diff
+Codex CLI 0.180.0 [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/analytics/src/reducer.rs#L2455-L2459][keeps the latest turn diff]] in memory. One analytics event has a misleading name. The [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/analytics/src/accepted_lines.rs#L72-L116][event builder]] sets the fingerprint list to an empty array.
+
+#+name: accepted-lines
+#+begin_src rust
+event_type: "codex_accepted_line_fingerprints",
+// ...
+repo_hash,
+accepted_added_lines,
+accepted_deleted_lines,
+line_fingerprints: [],
+#+end_src
+
+The builder takes [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/analytics/src/reducer.rs#L3990-L4017][line counts]], thread and turn IDs, the model and, when available, a hash of the Git remote. There is no patch field in this event. Disabling analytics [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/analytics/src/client.rs#L418-L453][prevents the queue from starting]]. The [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/analytics/src/client.rs#L1152-L1158][API-key filter]] also [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/analytics/src/events.rs#L214-L228][excludes the event]]. We did not capture it on a signed-in account.
+
+* The editor in the model request
+We ran [[file:../experiments/codex_context.py][six API-key tests]] with invented terminal names and versions. The header followed the environment even when a separate Git helper path pointed to Cursor.
+
+#+name: terminal-labels
+#+begin_example
+TERM_PROGRAM   TERM_PROGRAM_VERSION   User-Agent token (default, off, strict)
+Cursor         3.37.9                 Cursor/3.37.9
+vscode         3.37.9                 vscode/3.37.9
+#+end_example
+
+This identifies the [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/terminal-detection/src/lib.rs#L312-L320][declared terminal]]. The [[https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/login/src/auth/default_client.rs#L154-L170][header builder]] needs no scan of installed editors.
+
+We put distinct strings in a tracked edit, an untracked file, an ignored file, a Claude history entry and the Git helper path. None appeared verbatim in the captured model headers, model bodies or background request bodies. This test would miss a local read, a hash or a request limited to signed-in accounts.
+
+=python3 -B experiments/codex_context.py /path/to/archives=
+
 * What the tool server got
 A configured [[https://developers.openai.com/codex/mcp/][MCP server]] got the Git details too. We followed up on [[https://github.com/openai/codex/issues/64587][a report on GitHub]] with a tool called =ping=. It took no arguments. Codex supplied the following fields alongside the empty argument list.
 
