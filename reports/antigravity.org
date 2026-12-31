@@ -96,6 +96,31 @@ case"observabilityData":t.value.sensitiveData&&(t.value.sensitiveData=[]);break;
 
 The test measures the service in isolation. We do not know whether the full IDE clears its queue on an account change or which messages reach Google.
 
+* Workspace counts in Microsoft telemetry
+The Linux IDE also has a separate VS Code telemetry service. We gave its workspace scanner a simulated file tree. The shipped service and Microsoft 1DS SDK built one POST addressed to =browser.events.data.microsoft.com=. All 12 events carried our test =common.machineId=. Setting the editor’s =telemetry.telemetryLevel= to =off= produced no request. We did not test either Google account flag on this path.
+
+#+name: workspace-counts
+#+begin_example
+POST /OneCollector/1.0/
+Host: browser.events.data.microsoft.com
+
+Event suffix                 type                      count
+workspace.stats.configFiles  claude.md                     1
+workspace.stats.configFiles  clinerules                    1
+workspace.stats.configFiles  copilot-instructions.md       1
+workspace.stats.configFiles  cursorrules                   1
+workspace.stats.configFiles  cursorrules-dir               2
+workspace.stats.file         fixture_private               1
+#+end_example
+
+The last row came from =.env.fixture_private=. The scanner counts the text after the final dot as a file extension. We found neither that full filename nor the names of the two =.mdc= files in =.cursor/rules/=. The scanner needed only directory entries for these counts. They show files in a project, which can exist without the corresponding tools installed.
+
+In =out/vs/workbench/workbench.desktop.main.js= the editor setting defaults to =all= at byte 26693998. The contribution registered at 27098248 checks for usage level 3 at 27073749 and calls =reportWorkspaceStats= at 27073983. In =out/vs/code/electron-utility/sharedProcess/sharedProcessMain.js= the scanner at 315887 skips =.git= and =node_modules= when called at 325223. Bytes 317042–317719 list the rule files. Bytes 318326 and 318507 count suffixes and matching names. The service logs both at 325548 and 325868.
+
+The same bundle registers the 1DS appender at 1354760–1355031, supplies =common.machineId= at 332722 and passes an empty endpoint at 1221250. The bundled =@microsoft/1ds-core-js/bundle/ms.core.js= chooses its default endpoint at lines 4182 and 4555–4556. The [[file:../experiments/antigravity_workspace.mjs][offline test]] uses the bundled minified SDK, shipped product settings, a simulated machine ID and a substitute request service. We did not observe a full IDE launch, delivery or acceptance by Microsoft.
+
+=node experiments/antigravity_workspace.mjs /path/to/resources/app=
+
 * VS Code recents and browser launch diagnostics
 When the empty-workspace Welcome view has no Antigravity workspace history, it automatically calls =antigravity.importVSCodeRecentWorkspaces= and displays the returned folder paths. Both builds call the command in =out/vs/workbench/workbench.desktop.main.js= at byte 17719024 and pass =recentFolderSource= and =recentFolderCount= to the Welcome analytics action at 17719684. The folder paths are used in the view. This action call does not include those paths.
 
