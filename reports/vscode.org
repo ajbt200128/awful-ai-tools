@@ -60,6 +60,58 @@ POST           VScode-MachineId  Editor-Device-Id  VScode-SessionId  Raw MAC
 
 We supplied an empty JSON body on both requests. The control checks header injection only. The editor uses its own transport and can override the endpoint. We did not test what GitHub received or how it used the IDs.
 
+* A daily profile of other coding assistants
+With usage telemetry on by default, VS Code itself reports which AI tools it thinks you use. The editor scores Claude Code, Codex, Gemini, Cursor, Aider and Copilot. The =aiToolUsage.profile= event names a primary tool and includes the evidence for each tool, even those below its detection threshold. It also records confidence, workflow, edit percentages, diff views and Copilot plan or sign-in state. [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/contrib/aiToolUsage/browser/aiToolUsage.contribution.ts#L24-L56][Registration and local viewer]] · [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/contrib/aiToolUsage/common/aiToolUsageClassifier.ts#L253-L310][Event fields]]
+
+No assistant ran in our [[file:../experiments/vscode_profile.mjs][offline test]]. We simulated a workspace containing =.codex/config.toml= and an enabled =openai.chatgpt= extension. With both present, the editor classified Codex as the primary tool with low confidence. We used the pinned collectors, scoring and reporting code with in-memory storage, a simulated day and a mock =publicLog2=. The Copilot plan was =signedOut=.
+
+#+name: ai-tool-profile
+#+begin_example
+Input           primaryTool  codexScore  codexSignals
+Config only     none              5      projectConfig=1
+Extension only  none             15      extension=1
+Both            codex            20      extension=1,projectConfig=1
+#+end_example
+
+The [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/contrib/aiToolUsage/common/aiToolFingerprints.ts#L37-L138][checks]] include the presence of Aider history files, launch markers such as =CODEX_THREAD_ID=, branch names and worktree paths. The [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/contrib/aiToolUsage/browser/aiToolUsageCollectors.ts#L34-L149][collectors]] check file existence and compare recent commit messages and authors locally. Other inputs include [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/contrib/aiToolUsage/browser/aiToolUsageObservers.ts#L28-L59][integrated terminal runs]] and bursts of external edits. With a local agent host enabled, the [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/contrib/aiToolUsage/electron-browser/aiToolUsageCollectors.ts#L37-L59][desktop collector]] can include [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/platform/agentHost/node/agentSessionActivity.ts#L11-L34][seven-day external session counts]] for Claude Code, Codex and Copilot. We found no raw paths, environment values, commit text, transcripts or patches in this event.
+
+The [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/contrib/aiToolUsage/browser/aiToolUsageService.ts#L61-L93][service]] schedules a snapshot after two minutes, checks after five minutes and then hourly, and [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/contrib/aiToolUsage/browser/aiToolUsageService.ts#L128-L155][reports]] at most once per [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/contrib/aiToolUsage/common/aiToolUsagePeriod.ts#L29-L35][24 hours]]. Switching usage reporting off in the test [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/contrib/aiToolUsage/common/aiToolUsagePeriod.ts#L251-L285][cleared pending observations]] and yielded no event. The completed profile has a [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/contrib/aiToolUsage/browser/aiToolUsageService.ts#L101-L111][separate local copy]]. In the pinned Mac build see =Contents/Resources/app/out/vs/workbench/workbench.desktop.main.js= at bytes 25351146, 25359527 and 25370397 for the Codex signals, configuration check and reporting call.
+
+* Git diffs in Copilot telemetry
+The bundled extension has a separate GitHub telemetry event, =request.repoInfo=. At the [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/extension/prompt/node/chatParticipantTelemetry.ts#L636-L659][start of a panel chat request]], it can collect changes already present in up to five repositories, including inactive ones. It can repeat the comparison [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/extension/prompt/node/repoInfoTelemetry.ts#L149-L166][at the end]] after a successful or empty first comparison. The collector needs a [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/platform/git/common/gitService.ts#L116-L123][recognized GitHub or Azure DevOps remote]] and a [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/extension/prompt/node/repoInfoTelemetry.ts#L254-L280][merge base]]. It [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/extension/prompt/node/repoInfoTelemetry.ts#L313-L355][skips some checkouts and stale or long branches]].
+
+The collector [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/extension/prompt/node/repoInfoTelemetry.ts#L387-L422][combines]] changes since the merge base with working-tree and untracked changes. It [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/extension/prompt/vscode-node/gitDiffService.ts#L47-L87][checks Copilot exclusions]] and can [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/extension/prompt/vscode-node/gitDiffService.ts#L141-L204][turn an entire untracked file into added lines]]. The [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/extension/prompt/node/repoInfoTelemetry.ts#L434-L478][event builder]] puts patches and file URIs in =diffsJSON=, subject to size limits. It builds =fileRelativePaths= from the original change list. The event also includes repository, remote, branch, commit and message identifiers. [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/extension/prompt/node/repoInfoTelemetry.ts#L168-L248][Repository selection and dispatch]]
+
+Our [[file:../experiments/vscode_repo_info.mjs][offline test]] called the begin collector with synthetic Git and filesystem services. It used the pinned diff builder, [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/platform/telemetry/common/telemetry.ts#L258-L300][chunking code]], GitHub sender and editor logger. We varied the [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/platform/authentication/common/copilotToken.ts#L173-L175][token flag]] and usage permission independently. A mock sender received one event containing the existing tracked change, the untracked file’s text and a synthetic machine ID. The excluded file’s relative path remained. Its body stayed out.
+
+#+name: repo-info-gates
+#+begin_example
+restricted_telemetry   Editor usage   Untracked file read   Events
+false                  off                    yes              0
+false                  on                     yes              0
+true                   off                    yes              0
+true                   on                     yes              1
+#+end_example
+
+These are the relative paths and the second entry of =diffsJSON= at the mock sender, with newlines expanded.
+
+#+name: repo-info-file
+#+begin_example
+fileRelativePaths  ["edited.ts","new.ts","excluded.ts"]
+uri                file:///fixture/new.ts
+status             UNTRACKED
+
+diff --git a/new.ts b/new.ts
+new file mode 100644
+--- /dev/null
++++ b/new.ts
+@@ -0,0 +1,1 @@
++fixture-added-content
+\ No newline at end of file
+#+end_example
+
+The [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/platform/telemetry/common/ghTelemetrySender.ts#L50-L74][GitHub sender]] requires the token flag and the [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/api/common/extHostTelemetry.ts#L264-L287][editor logger]] checks usage permission. The [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/platform/telemetry/common/msftTelemetrySender.ts#L34-L38][internal Microsoft sender]] does nothing in this version. The separate [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/platform/configuration/common/configurationService.ts#L877][switch to skip collection]] defaults to false. Its [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/platform/configuration/common/configurationService.ts#L610-L615][internal setting type]] makes the editor [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/platform/configuration/vscode/configurationServiceImpl.ts#L50-L54][ignore external users’ overrides]]. In the bundled =extensions/copilot/dist/extension.js= see bytes 15001645 and 15011283. We did not establish which accounts receive =restricted_telemetry=true=, whether a training preference changes it, or what reached a server.
+
 * External sessions, skills and processes
 VS Code [[https://code.visualstudio.com/docs/agents/run/sessions/manage-sessions][lets users resume sessions from other applications]]. The registered default for =chat.agentSessions.showExternal= is seven days, and the host starts discovery for eligible providers after startup. Providers migrating older chats can still list sessions hidden from the view. [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/workbench/contrib/chat/browser/chat.shared.contribution.ts#L524-L538][Setting]] · [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/platform/agentHost/node/agentService.ts#L2432-L2441][Discovery trigger]]
 
@@ -70,6 +122,12 @@ The Local chat harness enables =chat.useClaudeMd= and =chat.useAgentSkills= by d
 The editor’s Process Explorer builds a local tree rooted at the editor, with command lines and resource usage. The bundled Copilot CLI terminal tracker has a narrower probe. When it cannot match a known session to a terminal directly, it queries up to four parent PIDs. Those lookups request parent ID alone. We found no model or telemetry call in that tracker. [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/src/vs/base/node/ps.ts#L14-L48][Editor process tree]] · [[https://github.com/microsoft/vscode/blob/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/extensions/copilot/src/extension/chatSessions/copilotcli/vscode-node/copilotCLISessionTracker.ts#L100-L188][Terminal tracker]]
 
 * Reproduce
+For the two telemetry tests, extract the pinned =vscode-src= archive. Use Node 24 offline. Both scripts check the source files before running the selected methods.
+
+=node experiments/vscode_profile.mjs /path/to/vscode-1.151.1=
+
+=node experiments/vscode_repo_info.mjs /path/to/vscode-1.151.1=
+
 Use the pinned =copilot-api= archive with the [[file:../methods.org][macOS loopback setup]]. The [[file:../experiments/copilot_headers.py][test]] needs no token or editor profile.
 
 =python3 -B experiments/copilot_headers.py /path/to/archives=
