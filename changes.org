@@ -40,4 +40,6 @@ The Linux workbench in 3.37.9 still declares =enable_ex_hs= at byte 5682651. We 
 
 We also searched all 6,094 regular files in the 3.37.9 Debian package’s data archive. We found no job name, event name, =externalCliAnalytics= storage keys or Claude index filename. The only =history.jsonl= matches were =process-history.jsonl= and =chat_history.jsonl= in =out/main.js=. A string search can miss a renamed or compressed implementation.
 
+A separate [[file:reports/cursor.org::*Terminal activity and transcripts][terminal watcher]] in 3.37.9 can read recent Claude Code and Codex transcripts after a matching command. We had to enable its experiment. [[file:reports/cursor.org::*Which coding tools are installed][Startup detection]] produced tool-specific events without it.
+
 The [[file:experiments/cursor_process.mjs][process monitor test]] gave the same results in 3.36.19 and 3.37.9, including replay after a privacy change.
