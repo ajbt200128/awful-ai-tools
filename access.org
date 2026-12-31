@@ -3,7 +3,12 @@
 
 Cursor’s hourly job read two other tools’ prompt histories. Gemini CLI’s Windows startup code asked for command lines across the machine. In the first case we could follow session IDs into analytics. In the second, the detector returned one ancestor.
 
-These results come from pinned code, release notes and isolated tests with invented data. A batch or upload below ends at a test client. We did not verify delivery to a vendor. Follow a client name for the evidence and limits.
+These results come from pinned code, release notes and isolated tests with invented data. A batch or upload in the tables ends at a test client. Follow a client name for the evidence and limits.
+
+* Source code in a separate request
+Two researchers [[file:reports/codex.org::*The separate desktop upload][reported uncommitted code in ChatGPT Desktop analytics]] with analytics and model training off. We found no equivalent upload of a Git diff in the twelve clients below. We could not inspect every request.
+
+The closest cases differed in what left the client. [[file:reports/cursor.org::*Other tools’ histories][Cursor IDE]] queued prompt lengths and session IDs. [[file:reports/antigravity.org::*What happens to queued events][Antigravity IDE]] retried data queued before opt-out. With a separately configured collector, [[file:reports/gemini.org::*If you enable OpenTelemetry][Gemini CLI]] put a prompt in command arguments despite prompt logging being off.
 
 * Automatic and conditional reads
 | Client | When and what it reads | Where the data goes |

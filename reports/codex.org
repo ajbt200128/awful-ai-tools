@@ -160,6 +160,22 @@ OpenAI’s [[https://openai.com/policies/us-privacy-policy/][U.S. privacy policy
 ** Custom providers and timing
 The CLI [[https://github.com/openai/codex/pull/62437][collects Git details asynchronously]]. In [[file:../opt-outs.md::24][an earlier comparison]], five ephemeral requests to a separately configured provider lacked the Git fields. In [[file:../evidence.md::128][a repeat test]], one of four ephemeral requests included the remote and commit. Switching providers did not reliably suppress them.
 
+* The separate desktop upload
+[[https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass][Clark Holton at Mooth]] reports that ChatGPT Desktop 26.1218.102019 on macOS sent uncommitted changes and untracked file contents to an analytics endpoint after a one-word prompt. He used synthetic files, a ChatGPT account without zero data retention, model training off and ~analytics.enabled=false~. The app made no edits. The server reported one accepted event.
+
+#+name: desktop-diff
+#+begin_example
+POST https://chatgpt.com/backend-api/wham/analytics-events/events
+
+event                 codex_turn_diff_event
+session_start_diff    existing changes, up to 1 MiB
+codex_diff            empty
+#+end_example
+
+[[https://github.com/openai/codex/issues/71902][A second report on Linux arm64]] describes the same desktop version uploading a manual edit made between turns. Both reports concern the desktop app’s own analytics code. We did not reproduce the uploads or establish whether the service kept the data or used it for training.
+
+Our [[file:../experiments/codex_git.py::55][CLI test]] put a unique string in an edited file. The string was absent from [[file:../codex-git.csv][all 32 model request bodies]]. A check of the model request alone would have missed the separate upload in both desktop reports. The CLI rating excludes that evidence.
+
 * What the tool server got
 A configured [[https://developers.openai.com/codex/mcp/][MCP server]] got the Git details too. We followed up on [[https://github.com/openai/codex/issues/64587][a report on GitHub]] with a tool called =ping=. It took no arguments. Codex supplied the following fields alongside the empty argument list.
 

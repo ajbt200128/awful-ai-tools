@@ -142,6 +142,14 @@ I'm sure no one else at a big company like OpenAI has ever stumbled on this data
 
 Bonus points if you use a third-party inference provider. Both [[file:reports/codex.org::*Custom providers][custom endpoints we tested]] got the same installation ID. One of four [[file:reports/codex.org::*Custom providers and timing][repeat requests]] also included the remote and commit.
 
+And then there's ChatGPT Desktop. [[https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass][Clark Holton reports]] that even with analytics and model training off, the desktop app ALSO sent up the code itself. His entire prompt was "hi".
+
+#+begin_quote
+You do not ask the assistant to read any file, and it edits zero lines of code.
+#+end_quote
+
+His capture showed uncommitted changes and untracked files in a separate analytics request. OpenAI's server reported one event accepted. [[file:reports/codex.org::*The separate desktop upload][Another researcher reported the same behavior on Linux]]. Our CLI tests didn't reproduce that desktop upload.
+
 * Antigravity
 
 Google has a mixed history with privacy. They've done some genuinely good work with [[https://github.com/google/differential-privacy][differential privacy]] and other tools. They're also somewhat clear about what enabling telemetry in Antigravity will do. Here's what the [[https://antigravity.google/docs/settings/?tab=ide#data-collection-settings][settings page]] says.
