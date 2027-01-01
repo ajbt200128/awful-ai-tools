@@ -1,4 +1,4 @@
-#+title: Grok/Cursor can train on prompts and images sent to local models by default
+#+title: Grok/Cursor collects prompts and images sent to local models, and can train on them by default
 #+author: Austin Theriault
 #+date: 1 January 2027
 #+options: toc:nil num:nil ^:nil
