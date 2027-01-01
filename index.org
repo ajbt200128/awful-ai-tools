@@ -4,6 +4,8 @@
 
 With analytics off, Codex sent its installation ID three times in one request. Claude Code kept its ID on prompts. Gemini CLI dropped its hardware report and ID header.
 
+[[file:blog2.org][Grok/Cursor can train on prompts and images sent to local models by default]] · Austin Theriault
+
 [[file:blog.org][Most frontier labs are tracking you, and you cannot stop them]] · Austin Theriault
 
 [[file:metadata.org][Compare fields by client]] · [[file:index.org::*Browser extensions][Browser extensions]] · [[file:access.org][Other coding tools]] · [[file:access.org::*Source code in a separate request][Source code in telemetry]] · [[file:trust.org][Who gets the data?]]
