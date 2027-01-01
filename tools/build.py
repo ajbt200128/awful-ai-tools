@@ -24,6 +24,7 @@ SOURCES = [Path(p) for p in ("artifacts.csv", "traffic.csv", "requests.csv", "ba
                              "experiments/codex_context.py",
                              "experiments/vscode_profile.mjs", "experiments/vscode_repo_info.mjs",
                              "experiments/cursor_presence.mjs", "experiments/cursor_edit_history.mjs",
+                             "experiments/cursor_privacy.mjs",
                              "experiments/antigravity_workspace.mjs",
                              "experiments/gemini_surface.py",
                              "experiments/pi_bug_report.mjs",
