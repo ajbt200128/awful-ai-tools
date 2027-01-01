@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 OUT = Path("public")
 REPORTS = sorted(Path("reports").glob("*.org"))
-PAGES = [Path(f"{p}.org") for p in ("index", "blog", "metadata", "access", "trust", "methods", "changes", "CONTRIBUTING")] + REPORTS
+PAGES = [Path(f"{p}.org") for p in ("index", "blog", "blog2", "metadata", "access", "trust", "methods", "changes", "CONTRIBUTING")] + REPORTS
 SOURCES = [Path(p) for p in ("artifacts.csv", "traffic.csv", "requests.csv", "background.csv", "survey.md", "evidence.md", "opt-outs.md",
                              "desktop-review.md", "experiments/compare.py", "experiments/background.py", "experiments/loopback.sb",
                              "experiments/antigravity.mjs", "experiments/cursor.mjs", "experiments/cursor-fields.cjs",
@@ -32,6 +32,7 @@ SOURCES = [Path(p) for p in ("artifacts.csv", "traffic.csv", "requests.csv", "ba
                              "experiments/devin_desktop.mjs",
                              "experiments/grok_desktop.mjs", "experiments/grok_cli.py", "grok-titles.csv",
                              "screenshots/grok-build-unchecked.png", "screenshots/grok-build-checked.png",
+                             "screenshots/cursor-web-sharing.png",
                              "experiments/cursor_browser.mjs",
                              "experiments/chatgpt_chrome.mjs",
                              "experiments/claude_chrome.mjs",

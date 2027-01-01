@@ -1,0 +1,244 @@
+#+title: Grok/Cursor can train on prompts and images sent to local models by default
+#+author: Austin Theriault
+#+date: 1 January 2027
+#+options: toc:nil num:nil ^:nil
+
+*TL;DR* The latest versions of Grok/Cursor's CLIs and IDEs forward local inference prompts and Cursor additionally forwards images to their own servers to generate chat titles. By default, they're allowed to train on this data. There is no way to opt out of sending this data in Cursor.
+
+In [[file:blog.org::*Cursor][my first post]], I found that Cursor/Grok [[https://awfulaitools.com/blog#defender][queries Microsoft Defender]], [[https://awfulaitools.com/blog#process-report][records the names of the binaries you run]], and more before phoning the mothership. There is no way to turn most of this off, and much of it violates their own privacy policies.
+
+Additionally, I mentioned how a bunch of other frontier labs' harnesses violate their own privacy policies. I was being a bit dramatic saying "you cannot stop them," and as some witty folks pointed out, you can stop them, even if they don't let you turn off telemetry. It's easy. Just don't use their products!
+
+I agree, but what is their product? Well, I can tell you how they get money. Either they can sell a product, or they can sell a stock. Now, I'm not calling SpaceX a CMKM Diamonds look-alike, but I think, just like good old CMKX, they have forums of retail investors who think the CEO is playing 4D chess and who will buy almost no matter what.[fn:cmkm] They have a legal and financial incentive to pump out better models, regardless of whether anyone uses them. They just need some of that sweet, sweet data.
+
+Disclosures: AI decompiled things for me and made screenshots, and then threw up random data and text all over the rest of this website. Blog post by me.
+
+* Grok/Cursor defaults to training on your data
+Let's fire up Grok Build real quick. I'm so excited to use Grok 5. I've heard it's the greatest AI ever! OK, maybe not, but it'd be good to benchmark. Loading up Grok Build for the first time, you can run into this.
+
+[[file:screenshots/grok-build-unchecked.png][Grok Build’s Data Sharing screen with Continue disabled]]
+
+#+begin_quote
+I'm fine with Grok Build learning from my code or I'll turn it off in Settings
+#+end_quote
+
+And you cannot continue until you check this box. Unless you go straight to the settings, like a child choosing to clean his room instead of first opening a gift on Christmas morning, they will train on your data. I'm not sure why I feel like this, but at first blush this screen makes me feel like... I'm being held hostage? Or maybe threatened? My autonomy has been taken away.
+
+There is no way to continue without checking this, to be clear:
+
+[[file:screenshots/grok-build-checked.png][The same screen with the checkbox selected and Continue enabled]]
+
+OK, well, what does that mean? Here's what their [[https://cursor.com/data-use][data use page]] says.[fn:policy]
+
+#+begin_quote
+If you choose to turn off “Privacy Mode”: we may use and store codebase data, prompts, editor actions, […] and train our models.
+#+end_quote
+
+So, in essence, everything is eligible to be fed into the next model training run if you consent. It does strike me as a bit weird that [[https://cursor.com/terms-of-service][§1.3 of their Terms of Service]] does say they cannot train without consent.
+
+#+begin_quote
+ANYSPHERE WILL NOT USE CONTENT TO TRAIN […] ANY AI MODELS, UNLESS YOU’VE EXPLICITLY AGREED TO THE USE OF CONTENT FOR TRAINING.
+#+end_quote
+
+Yet by default you must consent to use their software. Is that actually consent? I'm not a lawyer. This just feels WEIRD.
+
+If we look at the source, though, our Techno King is nice enough to give us a 24-hour head start on changing that setting:
+
+[[file:reports/cursor.org::*Which setting controls the screen][Grok Build 3.37.9, Data Sharing screen]] · =out/vs/workbench/workbench.desktop.main.js= · zero-based byte offsets, reformatted
+
+#+name: sharing-grace-period
+#+begin_src javascript
+// 32873338 (text) and 32877041 (individual account notice)
+Duu = tt("<b>Data sharing is off the first day.")
+
+// …
+get fallback() {
+  return [
+    Duu(),
+    " After one day of use, ",
+    or(() => Ci($i)),
+    " stores and learns from your prompts, codebase, edit history, and other usage data to improve the product.",
+    // …
+  ]
+}
+
+// 32875355 and 32875556 (Continue handler, excerpts)
+if (!n()) throw new Error("Must click checkbox to continue")
+// …
+await (await t.aiService.aiClient()).acknowledgeGracePeriodDisclaimer({})
+#+end_src
+
+Weird, but OK, whatever.
+
+I don't want to get lost in the weeds, though. As mentioned, we can just not use their inference. Then it doesn't really matter if someone got bit by the UX dark pattern and didn't think.
+
+Well, you know, actually, it's not a dark pattern that happened by chance. It's in their [[https://cursor.com/fedramp/secure-configuration-guide#scg-data-01][docs on Privacy Mode (DATA-01)]].
+
+#+begin_quote
+On by default for Enterprise teams; off by default for individual accounts.
+#+end_quote
+
+Bonus points if you use Cursor on the web. The switch is even turned on for you. How kind.
+
+[[file:screenshots/cursor-web-sharing.png][Cursor web onboarding]]
+
+* Grok/Cursor scoops up prompts/images sent to local models
+This does sound a bit inflammatory. I think folks can easily make mistakes like this. In pieces of software that deal heavily with AI, you often use AI in multiple places. Go figure. I've noticed it can be hard for engineers and AI alike to abstract correctly, leading to behavior drift in systems that should be (nearly) identical.
+
+I also think you can benefit from mistakes, knowingly or not. So what happens if you don't want to use SpaceXSI's newest model and instead opt for a local model so you don't even give them a chance to screw you over? They still send your images and prompts to their own servers in order to generate titles for your chats.
+
+[[file:reports/cursor.org::*Check the build][Cursor editor 3.37.9]] · =out/vs/workbench/workbench.desktop.main.js= · bytes 9231447–9232073, reformatted
+
+#+name: editor-title
+#+begin_src javascript
+async generateNameTabChatTitle({
+  composer: e, rootHandle: t, rootComposerId: i,
+  firstHumanMessage: n, isSideChat: r
+}) {
+  try {
+    const s = n.context?.selectedImages ?? [],
+      o = (await Promise.all(s.map(d =>
+        wLi(d, () => {}, u =>
+          this._composerFileService.readFile({ uri: u, composerData: e })
+        ).catch(() => {})
+      ))).filter(d => d !== void 0),
+      a = t ? this._composerDataService.getComposerData(t) : void 0,
+      c = !r && a?.isProject === !0,
+      l = await this._aiService.nameTab({
+        messages: [{ ...n, images: o }],
+        isProject: c,
+        conversationId: i,
+        isSideChat: r
+      })
+    return l.name ? { name: l.name, projectIcon: l.icon } : void 0
+  } catch (s) {
+    this._composerLogService.error("Error renaming composer on first message", s)
+    return
+  }
+}
+#+end_src
+
+You cannot use any software from them. It does not matter what their intent is. This, combined with the previous section, means that, without explicit action from a user, they will hoover up anything you might send to a local model. They are then allowed to train on this, and you have given them permission to.
+
+Do they? No idea. Do they have a financial (and legal) incentive to? It seems like it to me. It's fine. The Techno King loves to break laws—er, government agencies he has run in the past have, at least ([[https://www.eff.org/files/2026/10/20/241_opinion_and_order_2026-10-20.pdf#page=37][federal Judge Denise Cote’s October 2026 ruling, p. 37]]). He might unknowingly break his legal obligation to create shareholder value and instead not train on this data. Wouldn't be that strange.
+
+* But Privacy Mode?
+Yes, when [[file:reports/cursor.org::*How to turn off training][Privacy Mode]] is enabled, they pinky promise they will not train on your local model prompts/images. Really, just don't use their software. If we [[file:experiments/grok_cli.py::151][turn off telemetry]]:
+
+#+BEGIN_SRC toml
+[features]
+telemetry = false
+
+[telemetry]
+trace_upload = false
+#+END_SRC
+
+And [[file:experiments/grok_cli.py::31][don't forget]]:
+
+#+BEGIN_SRC bash
+export DISABLE_TELEMETRY=1
+export DISABLE_ERROR_REPORTING=1
+export GROK_TELEMETRY_ENABLED=0
+export GROK_TELEMETRY_TRACE_UPLOAD=0
+export GROK_TELEMETRY_MIXPANEL_ENABLED=0
+#+END_SRC
+
+One would hope that they wouldn't send this data to their servers anymore. Nope, it still sends:
+
+[[file:grok-titles.csv::26][Grok Build CLI, npm 1.0.122, telemetry off]] · selected HTTP fields. Both endpoints ran on localhost with test keys.
+
+#+name: title-telemetry-off
+#+begin_example
+POST /v1/responses
+Host: api.x.ai
+
+model             grok-4.6
+tools[0].name     session_title
+input[1].content  <user_query>
+                  <prompt>
+                  </user_query>
+#+end_example
+
+Keep going. Turn off [[https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-grok-shell/src/session/helpers/session_summary.rs#L16-L19][automatic title refreshes]] and turn summaries.
+
+#+BEGIN_SRC bash
+export GROK_TITLE_REFRESH=0
+export GROK_TURN_SUMMARY=0
+#+END_SRC
+
+No luck:
+
+[[file:grok-titles.csv::28][Same CLI, title refresh and turn summaries off]] · selected HTTP fields
+
+#+name: title-refresh-off
+#+begin_example
+POST /v1/responses
+Host: api.x.ai
+
+model             grok-4.6
+tools[0].name     session_title
+input[1].content  <user_query>
+                  <prompt>
+                  </user_query>
+#+end_example
+
+The real question—will they do it for free? Let's [[file:experiments/grok_cli.py::168][remove our SpaceX API key]]:
+
+#+BEGIN_SRC python
+if control != "no-xai-key":
+    env["XAI_API_KEY"] = VENDOR_KEY
+#+END_SRC
+
+Hah, gotcha. Of course they wouldn't do anything for free:
+
+[[file:grok-titles.csv::31][Same CLI, local provider key only]] · selected HTTP fields, port omitted
+
+#+name: title-local-key
+#+begin_example
+POST /v1/chat/completions
+Host: 127.0.0.1:<port>
+
+model                   grok-4.6
+tools[0].function.name  session_title
+messages[1].content     <user_query>
+                        <prompt>
+                        </user_query>
+#+end_example
+
+Maybe this is all my fault, though, for considering this telemetry or trying to turn off a feature. This is just a feature, not a bug. We can simply [[file:reports/grok-cli.org::*How to keep the title local][configure our local model]] for [[https://docs.grok.com/build/settings/reference#models][session summaries]]:
+
+#+BEGIN_SRC toml
+[models]
+default = "<local-model>"
+session_summary = "<local-model>"
+#+END_SRC
+
+[[file:grok-titles.csv::30][Title requests on npm 1.0.122]]
+
+#+name: title-models
+#+begin_example
+Keys        session_summary   Host        model
+Both        unset             api.x.ai    grok-4.6
+Local only  unset             127.0.0.1   grok-4.6
+Both        <local-model>     127.0.0.1   <local-model>
+#+end_example
+
+One confusing thing is that there is still Cursor and now Grok Build. I have struggled to understand the [[https://grok.com/news/cursor-is-now-grok-build][renaming]] and everything else, and what is supported. What is not supported is this =session_summary= setting in Cursor. I could not find it in the docs or decompiled binary. So it seems they will always send your text/images to their servers, even if you disable everything and use a local model. At least that's how I understand the code.
+
+[[https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-grok-shell/src/config/mod.rs#L548][Grok Build CLI 1.0.45, config/mod.rs, line 548]] · wrapped for readability
+
+#+name: summary-model-default
+#+begin_src rust
+/// CLI flag > env var > config.toml > remote settings > compiled default.
+/// `image_description` and `session_summary` always resolve to
+/// `Some(_)` (default `grok-4.6`), never the session model.
+#+end_src
+
+Bonus points: looking at the code, the separation of the session and summary models seems to be an explicit choice. Probably an oversight?
+
+* What else?
+I (using Astra 6.3) confirmed in the decompiled binaries of the latest versions of the Grok/Cursor CLIs and IDEs that this happens. I make no claims about previous versions. What a fun rabbit hole. Do not use their software if you do not want them to train on your data. It's the easiest option.
+
+[fn:cmkm] Shout-out to Dan Olson at Folding Ideas for [[https://www.youtube.com/watch?v=cw1-W_V0Afw][The $3,870,000,000,000 Heist]].
+
+[fn:policy] [[https://cursor.com/privacy][Cursor’s privacy policy, §2]] · [[https://cursor.com/terms-of-service][Terms of Service, §1.3]] · [[https://docs.grok.com/developers/faq/security][xAI’s API security FAQ]].
