@@ -39,3 +39,8 @@ ShiffBot public configuration 2026-12-31,82,179e5e076621df372a501b444dd1ff6b43cf
 ShiffBot project FAQ 2026-12-31,225560,bb87aaad17ee43aea855e992046223d97c405a41ffe2adb17589f9643c97c008,https://shiffbot.withgoogle.com/assets/index-PkOc2btN.js,shiffbot-site,
 p5.js Web Editor 2026-12-31,6027507,29131f028c8db57de4111a04cb08c4e5c124758c7b40226980bc15fcf69ddfeb,https://editor.p5js.org/app.9726d06ba3734e7e4b1b.js,shiffbot-editor,
 jsdom 31.3.0,874936,cfaceefb11e91593df1efa79d291fa1bd25daf636ed58ff3bd43e7ffc2125fe0,https://registry.npmjs.org/jsdom/-/jsdom-31.3.0.tgz,shiffbot-jsdom,
+Grok Build npm 1.0.45 macOS arm64,43713515,cb9e09a82970f6fe802ae7f6fef7a6fd518e8f03b0a809a779c62f3a624fc6c3,https://registry.npmjs.org/@xai-official/grok-darwin-arm64/-/grok-darwin-arm64-1.0.45.tgz,grok-npm-45,
+Grok Build npm 1.0.75 macOS arm64,51476806,0883e119cc20e724690059c1233967b891a6709ad29424cf56344c8e8e7289c1,https://registry.npmjs.org/@xai-official/grok-darwin-arm64/-/grok-darwin-arm64-1.0.75.tgz,grok-npm-75,
+Grok Build npm 1.0.104 macOS arm64,54009558,baf3b6e75c00da78b5a4f1c2b9e240c420dfbd3dc858fa0abba155a700d53e77,https://registry.npmjs.org/@xai-official/grok-darwin-arm64/-/grok-darwin-arm64-1.0.104.tgz,grok-npm-104,
+Grok Build npm 1.0.115 macOS arm64,54760313,b3deefab0bee12759f73bad3668c3a328c8b02c87b433e4a26dd8c9a6768f81b,https://registry.npmjs.org/@xai-official/grok-darwin-arm64/-/grok-darwin-arm64-1.0.115.tgz,grok-npm-115,
+Grok Build npm 1.0.124 macOS arm64,58572548,fffbda94121e36d2c865657c7e4b30c38326a80326b45bfc5af795d4c7f7a132,https://registry.npmjs.org/@xai-official/grok-darwin-arm64/-/grok-darwin-arm64-1.0.124.tgz,grok-npm-124,

@@ -1,6 +1,6 @@
 #+title: Awful AI Tools
 #+headline: What coding agents send home
-#+date: 31 December 2026
+#+date: 1 January 2027
 
 With analytics off, Codex sent its installation ID three times in one request. Claude Code kept its ID on prompts. Gemini CLI dropped its hardware report and ID header.
 
@@ -18,7 +18,7 @@ With analytics off, Codex sent its installation ID three times in one request. C
 |--------+--------+------------------+---------------|
 | [[file:reports/devin-cli.org][Devin CLI]] | 🔴 HTTP | Listing skills before login reported all 33 matching tool names to our local receiver. | Disabling imports and OpenTelemetry left the inventory intact. We found no documented consumer switch for this report. |
 | [[file:reports/devin-desktop.org][Devin Desktop]] | 🔴 In memory | Setup checked seven directories for other editors and CLIs. | The extension’s mock client kept detection events, the installation ID and a device fingerprint. The chat check stopped. |
-| [[file:reports/grok-cli.org][Grok CLI · npm]] | 🔴 HTTP | 1.0.122 sent a hardware-derived UUID to a custom model provider. | The ID remained. With an xAI key available, the prompt also went into a separate xAI title request. |
+| [[file:reports/grok-cli.org][Grok CLI · npm]] | 🔴 HTTP | 1.0.122 sent a hardware-derived UUID to a custom model provider. | The ID remained. With an xAI key set, six builds addressed a copy of the local prompt to xAI for a [[file:reports/grok-cli.org::*Where the title prompt went][session title]]. |
 | [[file:reports/codex.org][Codex CLI]] | 🔴 HTTP | The installation UUID appeared in a diagnostic event and a feature check. | Two custom endpoints received the same ID with reporting off. Some requests also carried the Git remote and commit. |
 | [[file:reports/claude-code.org][Claude Code]] | 🔴 HTTP | All 134 events in one batch carried the same profile ID. | The batch stopped. Changing gateways and API keys left the profile ID on prompts. |
 | [[file:reports/cursor.org][Cursor IDE]] | 🔴 Conditional | 3.24.9 and 3.36.19 can read Claude Code and Codex histories hourly. In 3.37.9 we found [[file:reports/cursor.org::*Which coding tools are installed][CLI checks]] but [[file:changes.org][no matching job]]. | No Storage kept session IDs, times and prompt lengths in a mock batch. A separate 3.36.19 timing test kept Defender status and both machine hashes. |

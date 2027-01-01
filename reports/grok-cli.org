@@ -1,16 +1,73 @@
 #+title: Grok Build CLI
-#+date: 31 December 2026
-#+pins: grok-npm grok-launcher grok-unified grok-source grok-mid
+#+date: 1 January 2027
+#+pins: grok-npm grok-launcher grok-unified grok-source grok-mid grok-npm-45 grok-npm-75 grok-npm-104 grok-npm-115 grok-npm-124
 
-On macOS, two Grok commands printed the same build revision. One sent a hardware-derived ID to a custom model provider with telemetry off. The other generated the same kind of ID locally and left it off the tested requests.
+We pointed Grok Build at a local server and turned off telemetry. With an xAI key in the environment, six npm releases also addressed our opening prompt to =api.x.ai= to name the session. The local server answered successfully. Both endpoints ran on our Mac with dummy keys.
 
-The [[https://docs.grok.com/build/agents-window/help/getting-started/install][unified installer]] offered 2.0.31. The [[https://www.npmjs.com/package/@xai-official/grok/v/1.0.122][npm package]] shipped 1.0.122. Check =grok --version=. An existing installation can affect which binary runs.
+Check =grok --version=. The [[https://docs.grok.com/build/agents-window/help/getting-started/install][unified installer]] and [[https://www.npmjs.com/package/@xai-official/grok/v/1.0.122][npm package]] gave us two clients that displayed the same revision and routed titles differently.
 
 #+name: versions
 #+begin_example
 npm        grok 1.0.122 (6601fc1d2a9d)
 unified    grok 2.0.31 (6601fc1d2a9d, public 1.0.122) [unified]
 #+end_example
+
+* Where the title prompt went
+Grok used the local provider’s key for the main request and =XAI_API_KEY= for the title. Our stand-in for xAI returned a title, =Synthetic Title=. The CLI saved it in =summary.json=. The code below came from the prompt. Test strings in an untracked file and two other tools’ histories were absent.
+
+#+name: title
+#+begin_example
+POST /v1/responses
+Host: api.x.ai
+
+model             grok-4.6
+tool              session_title
+input[0].role     system
+input[1].content  <user_query>
+                  synthetic-fixture-10727 fn fixture_probe() { /* SYNTHETIC-CODE */ }
+                  </user_query>
+#+end_example
+
+On npm 1.0.122 the title request contained the first 8,000 bytes of a longer ASCII prompt. Byte 8,001 and the end marker were absent. The local provider got the entire prompt. Unified 2.0.31 kept both requests local.
+
+** How to keep the title local
+The [[https://docs.grok.com/build/settings/reference][settings reference]] describes =session_summary= as the model for summaries. It also controlled the initial title in all six npm builds. In =~/.grok/config.toml= we used the same model ID in both places. Replace =fixture= with your configured local model.
+
+#+name: local-title
+#+begin_example
+[models]
+default = "fixture"
+session_summary = "fixture"
+#+end_example
+
+We tested npm 1.0.45, 1.0.75, 1.0.104, 1.0.115, 1.0.122 and 1.0.124 on Apple silicon. Each row covers six fresh profiles with [[file:grok-cli.org::*Controls and disclosure][telemetry off]]. Each turn produced one title request. [[file:../grok-titles.csv][All 36 results]].
+
+| Settings | Addressed to xAI | Local provider |
+|----------+------------------+----------------|
+| Both keys, local main model | 6 | 0 |
+| Add ~GROK_TITLE_REFRESH=0~ | 6 | 0 |
+| Disable refresh and set ~GROK_TURN_SUMMARY=0~ | 6 | 0 |
+| Set ~GROK_SESSION_SUMMARY_MODEL=fixture~ | 0 | 6 |
+| Set =models.session_summary= as above | 0 | 6 |
+| Remove the xAI key, keep the local key | 0 | 6 |
+
+Turning off turn summaries stopped a later request. The initial title has its own model call, independent of the analytics switches we tested. We did not contact xAI or test a signed-in account. The setting above only establishes where the title went.
+
+** When the servers rejected requests
+Our earlier test returned HTTP 404 on the xAI route and HTTP 401 on the local route. The npm client made two title attempts under those conditions.
+
+#+name: title-tests
+#+begin_example
+                                    Title POSTs                  Main POST
+Binary    Settings                  xAI   custom provider       agent ID
+npm       default                    2           0              yes
+npm       telemetry off              2           0              yes
+npm       off + title refresh off    2           0              yes
+npm       off + no xAI key           0           2              yes
+unified   all four cases             0           1              absent
+#+end_example
+
+The public source distinguishes [[https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-grok-shell/src/session/summary.rs#L44-L70][initial generation]] from [[https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-grok-shell/src/session/helpers/session_summary.rs#L12-L25][later refreshes]].
 
 * What identifies the machine
 Both executables asked for hardware details on first launch, even with telemetry disabled. We blocked the system utility and substituted a script that accepted one command. It returned invented values.
@@ -52,37 +109,7 @@ x-grok-conv-id: <conversation>
 x-grok-req-id: <request>
 #+end_example
 
-The unified build included session and conversation fields. We found no copy of the agent ID on the main POST. The npm build earns the persistent-ID rating. We leave the unified build unrated pending a signed-in test. These were custom-provider runs with synthetic keys. Neither executable had a live account. We did not see a separate usage report in these runs. We stopped at the rejected requests.
-
-* Where the title prompt went
-We put a short code sample directly in a prompt. With a dummy =XAI_API_KEY= available, the npm build addressed two requests containing the sample to =api.x.ai=, even with a different provider configured for the main turn. The system instruction asked for a session title. We terminated TLS at a local receiver.
-
-#+name: title
-#+begin_example
-POST /v1/responses
-Host: api.x.ai
-
-model             grok-4.6
-input[0].role     system
-input[1].content  <user_query>
-                  synthetic-fixture-10727 fn fixture_probe() { /* SYNTHETIC-CODE */ }
-                  </user_query>
-#+end_example
-
-This excerpt expands the line breaks inside the user message. The main request used the custom key. The xAI title requests used the dummy xAI key. These are feature requests. We saw the text supplied in the prompt. Distinct strings in an untracked file and in Claude Code and Codex history files did not appear in the measured POSTs.
-
-#+name: title-tests
-#+begin_example
-                                    Title POSTs                  Main POST
-Binary    Settings                  xAI   custom provider       agent ID
-npm       default                    2           0              yes
-npm       telemetry off              2           0              yes
-npm       off + title refresh off    2           0              yes
-npm       off + no xAI key           0           2              yes
-unified   all four cases             0           1              absent
-#+end_example
-
-The xAI receiver returned HTTP 404 and the custom model returned HTTP 401. These counts include attempts under those conditions. We did not measure successful production turns. The initial title request survived ~GROK_TITLE_REFRESH=0~. The public source distinguishes [[https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-grok-shell/src/session/summary.rs#L44-L70][initial generation]] from [[https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-grok-shell/src/session/helpers/session_summary.rs#L12-L25][later refreshes]].
+The unified build included session and conversation fields. We found no copy of the agent ID on the main POST. The npm rating reflects the persistent ID. The unified build remains unrated pending a signed-in test.
 
 * Controls and disclosure
 We set these options together for the off runs. The first section is in =config.toml=. The second lists environment variables.
@@ -106,8 +133,10 @@ The unified build’s embedded guide at bytes 287796267 and 287814513 distinguis
 On 31 December 2026 we checked the [[https://spacexsi.com/legal/privacy-policy][U.S. privacy notice]], which describes device and usage information, and the [[https://spacexsi.com/legal/subprocessor-list][subprocessor list]] for data processing agreements. Neither describes the four hardware inputs or specifies the title route for custom models. The [[https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-grok-login/src/flow.rs#L2108-L2125][public login test]] calls the agent ID a bucketing key.
 
 * Reproduce
-Use an Apple silicon Mac with Python 3.12+, Node 24 and the two binary downloads below, under their original names. The [[file:../experiments/grok_cli.py][test]] verifies both hashes. It extracts =package/bin/grok.br= from the npm archive and decompresses it with Brotli. It uses private Unix sockets, a loopback model and a loopback proxy with a disposable certificate. No system trust change is needed.
+For the hardware and rejected-request tests, use an Apple silicon Mac with Python 3.12+, Node 24, npm 1.0.122 and unified 2.0.31. Keep the original download names. The [[file:../experiments/grok_cli.py][test]] verifies both hashes. It uses private Unix sockets, a loopback model and a loopback proxy with a disposable certificate. No system trust change is needed.
 
 =python3 -B experiments/grok_cli.py /path/to/archives=
+
+For the successful turns we used the [[file:../experiments/grok_cli.py::151][same local provider settings]] in a fresh profile per case. Both receivers returned HTTP 200. The main response supplied a fixed answer. The title response called =session_title= with the synthetic label. We checked the prompt in the request, the answer on stdout, a zero exit status and the saved label. For the long test we appended 9,000 ASCII X characters and =ENDCHECK= to the sample above.
 
 The [[https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-grok-telemetry/src/id.rs#L52-L86][public source]] is older. Its pager is 1.0.45. It documents a cached UUID, a [[https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-grok-telemetry/src/id.rs#L175-L190][machine-based input]] and a random fallback. Its =mid= dependency reads the four fields in =src/macos.rs= lines 10–31. We relied on the shipped binaries for the results above.

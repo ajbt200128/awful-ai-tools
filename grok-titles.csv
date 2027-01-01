@@ -1,0 +1,37 @@
+npm_version,telemetry,setting,turn_completed,title_to_api.x.ai,title_to_local,title_saved,followup_to_local
+1.0.45,off,both keys,1,1,0,1,1
+1.0.45,off,GROK_TITLE_REFRESH=0,1,1,0,1,1
+1.0.45,off,GROK_TITLE_REFRESH=0 + GROK_TURN_SUMMARY=0,1,1,0,1,0
+1.0.45,off,GROK_SESSION_SUMMARY_MODEL=fixture,1,0,1,1,1
+1.0.45,off,models.session_summary=fixture,1,0,1,1,1
+1.0.45,off,local key only,1,0,1,1,1
+1.0.75,off,both keys,1,1,0,1,1
+1.0.75,off,GROK_TITLE_REFRESH=0,1,1,0,1,1
+1.0.75,off,GROK_TITLE_REFRESH=0 + GROK_TURN_SUMMARY=0,1,1,0,1,0
+1.0.75,off,GROK_SESSION_SUMMARY_MODEL=fixture,1,0,1,1,1
+1.0.75,off,models.session_summary=fixture,1,0,1,1,1
+1.0.75,off,local key only,1,0,1,1,1
+1.0.104,off,both keys,1,1,0,1,1
+1.0.104,off,GROK_TITLE_REFRESH=0,1,1,0,1,1
+1.0.104,off,GROK_TITLE_REFRESH=0 + GROK_TURN_SUMMARY=0,1,1,0,1,0
+1.0.104,off,GROK_SESSION_SUMMARY_MODEL=fixture,1,0,1,1,1
+1.0.104,off,models.session_summary=fixture,1,0,1,1,1
+1.0.104,off,local key only,1,0,1,1,1
+1.0.115,off,both keys,1,1,0,1,1
+1.0.115,off,GROK_TITLE_REFRESH=0,1,1,0,1,1
+1.0.115,off,GROK_TITLE_REFRESH=0 + GROK_TURN_SUMMARY=0,1,1,0,1,0
+1.0.115,off,GROK_SESSION_SUMMARY_MODEL=fixture,1,0,1,1,1
+1.0.115,off,models.session_summary=fixture,1,0,1,1,1
+1.0.115,off,local key only,1,0,1,1,1
+1.0.122,off,both keys,1,1,0,1,1
+1.0.122,off,GROK_TITLE_REFRESH=0,1,1,0,1,1
+1.0.122,off,GROK_TITLE_REFRESH=0 + GROK_TURN_SUMMARY=0,1,1,0,1,0
+1.0.122,off,GROK_SESSION_SUMMARY_MODEL=fixture,1,0,1,1,1
+1.0.122,off,models.session_summary=fixture,1,0,1,1,1
+1.0.122,off,local key only,1,0,1,1,1
+1.0.124,off,both keys,1,1,0,1,1
+1.0.124,off,GROK_TITLE_REFRESH=0,1,1,0,1,1
+1.0.124,off,GROK_TITLE_REFRESH=0 + GROK_TURN_SUMMARY=0,1,1,0,1,0
+1.0.124,off,GROK_SESSION_SUMMARY_MODEL=fixture,1,0,1,1,1
+1.0.124,off,models.session_summary=fixture,1,0,1,1,1
+1.0.124,off,local key only,1,0,1,1,1
