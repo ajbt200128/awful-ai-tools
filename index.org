@@ -4,13 +4,7 @@
 
 With analytics off, Codex sent its installation ID three times in one request. Claude Code kept its ID on prompts. Gemini CLI dropped its hardware report and ID header.
 
-[[file:blog2.org][Grok/Cursor can train on prompts and images sent to local models by default]] · Austin Theriault
-
-[[file:blog.org][Most frontier labs are tracking you, and you cannot stop them]] · Austin Theriault
-
-[[file:metadata.org][Compare fields by client]] · [[file:index.org::*Browser extensions][Browser extensions]] · [[file:access.org][Other coding tools]] · [[file:access.org::*Source code in a separate request][Source code in telemetry]] · [[file:trust.org][Who gets the data?]]
-
-*Network MAC addresses.* [[file:reports/cursor.org][Cursor IDE]], [[file:reports/antigravity.org][Antigravity IDE]] and [[file:reports/vscode.org][VS Code + Copilot]] put the same SHA-256 hash of a test MAC address in outgoing fields. We found no raw address in those fields. We checked two builders in memory and one chat library over loopback. [[file:reports/devin-desktop.org::*What links the reports][Devin Desktop]] can mix MAC addresses with a short serial and the username in a different hash. [[file:metadata.org][Compare the paths]].
+[[file:index.org::*Browser extensions][Extensions]] · [[file:metadata.org::*One MAC address, three matching IDs][MAC hashes]] · [[file:access.org][Local access]]
 
 - 🔴 Persistent tracking after opt-out or invasive default
 - 🟡 Tracking with an opt-out
@@ -38,10 +32,12 @@ With analytics off, Codex sent its installation ID three times in one request. C
 
 *Separate evidence.* A [[file:reports/claude-desktop.org][Claude Desktop cache entry]] contains a chat title in a Sift image URL. The account settings and region are unknown. We excluded it from the ratings.
 
-Ratings cover the named builds and routes. A persistent ID can link sessions even on a service request. Most tests used local servers. The Cursor CLI report includes a signed-in turn. [[file:background.csv][Background requests]] · [[file:requests.csv][Prompt requests]] · [[file:artifacts.csv][Pinned releases]].
+Ratings cover the named builds and routes. A persistent ID can link sessions even on a service request. Most tests used local servers. The Cursor CLI report includes a signed-in turn.
+
+[[file:background.csv][Background requests]] · [[file:requests.csv][Prompt requests]] · [[file:artifacts.csv][Pinned releases]] · [[file:trust.org][Vendor disclosures]]
 
 * Browser extensions
-We unpacked the signed Chrome releases. The tests used synthetic profiles and local receivers. [[file:reports/cursor.org::*Inside the browser tab][Cursor’s built-in browser]] kept a prefilled field in a simulated edit-history upload. Privacy Mode stopped it.
+We unpacked the signed Chrome releases. We used test profiles and local receivers. [[file:reports/cursor.org::*Inside the browser tab][Cursor’s built-in browser]] kept a prefilled field in a simulated edit-history upload. Privacy Mode stopped it.
 
 | Extension | Rating | What we found | Controls |
 |-----------+--------+---------------+----------|
@@ -49,5 +45,3 @@ We unpacked the signed Chrome releases. The tests used synthetic profiles and lo
 | [[file:reports/chatgpt-search.org][ChatGPT search]] | 🟢 Code | Search terms go to ChatGPT. The page gets a common installation marker. | No per-install ID or event sender in the extension. |
 | [[file:reports/claude-chrome.org][Claude in Chrome]] | — Pending | A one-time site grant put the host and port alongside installation, account and organization IDs. | Refusing analytics worked when a remote flag was on. Live value unknown. |
 | [[file:reports/shiffbot.org][Google ShiffBot]] | 🔴 Isolated | A repeated answer triggered a log with both prompts, the prior answer and console text. A vote put the answer in Analytics. | No analytics switch found. The cookie notice was still open. |
-
-Google’s [[https://codelabs.developers.google.com/agentic-ui-automation-with-antigravity][Antigravity browser agent]] now uses Chrome DevTools directly. [[https://support.google.com/chrome/answer/16283624?hl=en][Gemini in Chrome]] is built in. We could not verify historical Antigravity or Project Mariner packages.
