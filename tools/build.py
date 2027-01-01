@@ -12,7 +12,8 @@ from urllib.parse import urlsplit
 
 OUT = Path("public")
 REPORTS = sorted(Path("reports").glob("*.org"))
-PAGES = [Path(f"{p}.org") for p in ("index", "blog", "blog2", "metadata", "access", "trust", "methods", "changes", "CONTRIBUTING")] + REPORTS
+POSTS = ("blog2", "blog")  # Newest first. Keep unpublished drafts out of the build.
+PAGES = [Path(f"{p}.org") for p in ("index", *POSTS, "metadata", "access", "trust", "methods", "changes", "CONTRIBUTING")] + REPORTS
 SOURCES = [Path(p) for p in ("artifacts.csv", "traffic.csv", "requests.csv", "background.csv", "survey.md", "evidence.md", "opt-outs.md",
                              "desktop-review.md", "experiments/compare.py", "experiments/background.py", "experiments/loopback.sb",
                              "experiments/antigravity.mjs", "experiments/cursor.mjs", "experiments/cursor-fields.cjs",
@@ -38,8 +39,7 @@ SOURCES = [Path(p) for p in ("artifacts.csv", "traffic.csv", "requests.csv", "ba
                              "experiments/claude_chrome.mjs",
                              "experiments/shiffbot.mjs",
                              "experiments/cursor_history.mjs", "experiments/cursor_process.mjs")]
-NAV = {"index": "Index", "blog": "Blog", "metadata": "Metadata", "access": "Local access", "trust": "Trust", "methods": "Methods",
-       "requests.csv": "Requests", "changes": "Changes", "contributing": "Contribute"}
+NAV = {"index": "Reports", "bloglist": "Blog", "metadata": "Compare", "methods": "Methods"}
 
 
 def require(valid, message):
@@ -72,7 +72,8 @@ def render_dots(body, *, labeled=False):
 
 
 def wrapper(page, title, body, label, kind):
-    links = " ".join(f'<a href="{key}.html"{" aria-current=page" if key == page else ""}>{text}</a>'
+    section = "bloglist" if page in POSTS else page
+    links = " ".join(f'<a href="{key}.html"{" aria-current=true" if key == section else ""}>{text}</a>'
                      for key, text in NAV.items())
     title = escape(title)
     return f"""<!doctype html>
@@ -83,9 +84,18 @@ def wrapper(page, title, body, label, kind):
 <header><a class="brand" href="index.html"><em>Awful</em> AI Tools</a><nav>{links}</nav></header>
 <main><div class="label">{label}</div><h1>{title}</h1>{body}</main>
 <footer><a href="mailto:austin@awfulaitools.com">Austin Theriault · austin@awfulaitools.com</a>
-<a href="https://github.com/ajbt200128/awful-ai-tools">GitHub</a><a href="artifacts.csv.html">Release ledger</a>
-<a href="requests.csv.html">Request records</a><a href="contributing.html">Submit evidence</a></footer>
+<a href="https://github.com/ajbt200128/awful-ai-tools">GitHub</a>
+<a href="contributing.html">Submit evidence</a></footer>
 </body></html>"""
+
+
+def blog_entry(page, meta, body):
+    summary = re.match(r"\s*(<p>\s*<b>TL;DR</b>.*?</p>)", body, re.S)
+    require(summary and meta.get("author"),
+            "BLOG01 Give each published post a #+author and start the first paragraph with *TL;DR*.")
+    return (f'<article><h2><a href="{page}.html">{escape(meta["title"])}</a></h2>'
+            f'<div class="label">{escape(meta["date"])} · {escape(meta["author"])}</div>'
+            f'{summary[1]}</article>')
 
 
 def ledger(pins, records):
@@ -236,6 +246,7 @@ def build(folder):
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     grades = ratings()
     reports = {}
+    posts = []
     for source in PAGES:
         meta = dict(re.findall(r"^#\+([a-z]+): (.+)$", source.read_text(), re.M))
         require("title" in meta and "date" in meta, f"ORG02 Supply #+title and #+date in {source.name}.")
@@ -247,6 +258,8 @@ def build(folder):
         label = "U.S. only &nbsp; / &nbsp; " + escape(meta["date"])
         if "author" in meta:
             label = escape(meta["author"]) + " &nbsp; / &nbsp; " + label
+        if page in POSTS:
+            posts.append(blog_entry(page, meta, body))
         if page == "metadata":
             body = metadata_table(body)
             kind = "comparison"
@@ -263,6 +276,7 @@ def build(folder):
             label = f'<span class="grade">{rating(*grades[page])}</span>{label}'
         content = wrapper(page, meta.get("headline", meta["title"]), render_dots(body), label, kind)
         (folder / f"{page}.html").write_text(content)
+    (folder / "bloglist.html").write_text(wrapper("bloglist", "Blog", "".join(posts), "U.S. only", "article bloglist"))
     require(reports.keys() == records.keys(), "PIN04 Reference every pinned release on a report page.")
     for source in SOURCES:
         shutil.copyfile(source, folder / source.name)

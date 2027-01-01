@@ -41,6 +41,10 @@ h3 { color: #006441; font-size: 1em; margin: 1.3em 0 .5em }
 h1::before { content: "* " / "" }
 h2::before { content: "** " / "" }
 h3::before { content: "*** " / "" }
+.bloglist h2 { margin: 1em 0 .3em }
+.bloglist h2 a { color: var(--accent); text-decoration: underline }
+.bloglist article .label { margin-bottom: .6em; color: var(--muted) }
+.bloglist article + article { border-top: 1px solid var(--rule) }
 p { margin: 0 0 1em }
 .article img { display: block; max-width: 100%; border: 1px solid var(--rule); cursor: zoom-in }
 ul, ol { padding-left: 1.2em }
