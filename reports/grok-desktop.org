@@ -1,5 +1,5 @@
 #+title: Grok Build Agents Window
-#+date: 31 December 2026
+#+date: 1 January 2027
 #+pins: cursor-new-linux
 
 Before showing an import offer, Grok Build 3.37.9 can read the first prompt in Codex transcripts from other projects. With the offer enabled and conversation import off, two invented titles stayed in memory. The analytics batch identified the offer that appeared. We found neither title in it.
@@ -7,6 +7,8 @@ Before showing an import offer, Grok Build 3.37.9 can read the first prompt in C
 A separate Enterprise feature can put a conversation transcript into an analytics request after a commit. The feature is off by default. We tested both paths in memory with synthetic settings. The live rollout and delivery remain unverified.
 
 * Which Agents Window
+For the editor’s setup screen, see [[file:cursor.org::*The Data Sharing checkbox][the Data Sharing checkbox screenshots]].
+
 The [[https://grok.com/product/download][Grok Build 3.37 download]] for [[https://api2.cursor.sh/updates/download/golden/linux-x64-deb/cursor/3.37][Linux x64 Debian]] delivered =cursor_3.37.9_amd64.deb=. Its size and SHA-256 matched the [[file:cursor.org][Cursor IDE]] release. In =product.json= lines 277–283 the internal name is Cursor and the display name is Grok Build.
 
 This test covers the [[https://grok.com/news/cursor-is-now-grok-build][rewritten Agents Window]], called Molten in the bundle. A rollout flag or beta setting can select that interface. The same installer includes an older Agents Window and the editor. See =out/main.js= at 2147203, 2226650 and 2278904. The [[https://docs.grok.com/build/agents-window/enterprise/controls-by-surface][terminal app]] installs separately.

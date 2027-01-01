@@ -1,10 +1,40 @@
 #+title: Cursor IDE
-#+date: 31 December 2026
-#+pins: cursor-win cursor-linux cursor-old-mac cursor-old-linux cursor-new-linux
+#+date: 1 January 2027
+#+pins: cursor-win cursor-linux cursor-old-mac cursor-old-linux cursor-new-linux cursor-new-mac
 
 Cursor 3.24.9 and 3.36.19 can read Claude Code and Codex prompt histories once an hour. With No Storage selected, the analytics client queued session IDs, timestamps and prompt lengths from our invented histories. We found no prompt text in those events. We stopped at a mock batch client.
 
 We [[file:../changes.org][could not find the same reader in 3.37.9]] for Linux. That build still reports which coding tools it finds and which ones it recognizes in the terminal. A separate edit-history feature can include source text when Privacy Mode is off. Unless specified, the Windows probe and header tests below cover 3.36.19.
+
+* The Data Sharing checkbox
+One setup screen in Grok Build 3.37.9 offers a single checkbox. To decline sharing, the screen directs users to Settings → Privacy. There is no decline button on the page.
+
+*The live editor hid this screen in both of our signed-out Mac tests.* We reproduced it in a third profile using the editor’s built-in fallback. We could not establish which new accounts see it.
+
+Continue stays disabled until the user checks “I'm fine with Grok Build learning from my code or I'll turn it off in Settings”. The notice says learning begins after one day of use. It lists prompts, the codebase, edit history and other usage data. It does not mention attached images.
+
+[[file:../screenshots/grok-build-unchecked.png][Grok Build Data Sharing with an empty checkbox and Continue disabled]]
+
+Checking the box enables Continue. We cleared it and quit without submitting.
+
+[[file:../screenshots/grok-build-checked.png][Grok Build Data Sharing with the checkbox selected and Continue enabled]]
+
+** Which setting controls the screen
+On 1 January 2027, both fresh profiles saved these values in =User/globalStorage/state.vscdb=. The number 2 selects the checkbox layout. The editor reads =mode= to decide whether to show it. Neither setting records an account’s training preference.
+
+#+name: sharing-screen-settings
+#+begin_example
+cursorai/featureConfigCache
+  dataPrivacyOnboarding = 2
+workbench.experiments.statsigBootstrap
+  dynamic_configs["310569189"].value = {"mode":"off","web_mode":"on"}
+#+end_example
+
+For the screenshots we copied only the first cache entry into an empty profile, pointed the app at an unavailable local proxy and opened the signed editor with =--classic=. Without a fresh experiment response the editor used its built-in visibility setting, =on=. We used ⌘] twice to advance through setup and enlarged the window. The screenshots omit display metadata.
+
+In =out/vs/workbench/workbench.desktop.main.js= the editor reads =privacy_mode_acknowledgement_onboarding.mode= at byte 32946644. See 5760362 for the fallback, 32944183 for visibility, 32955023 for layout selection and 32873468–32878480 for the checkbox and button. The Mac and Linux bundles have the same SHA-256 for this file.
+
+[[https://cursor.com/terms-of-service][Section 1.3 of the terms]] requires explicit agreement for training. The [[https://cursor.com/data-use][data use notice]] describes training when a user turns off Privacy Mode. We did not test what happens to an account after the first day.
 
 * Which coding tools are installed
 In Linux 3.37.9, Cursor looks for five commands and one application at the =Eventually= startup phase. Each match produced a distinct event at our substitute for =AnalyticsService.Batch=. The event name alone identifies the tool.

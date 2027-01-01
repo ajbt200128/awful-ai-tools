@@ -30,6 +30,7 @@ SOURCES = [Path(p) for p in ("artifacts.csv", "traffic.csv", "requests.csv", "ba
                              "experiments/devin_cli.py",
                              "experiments/devin_desktop.mjs",
                              "experiments/grok_desktop.mjs", "experiments/grok_cli.py", "grok-titles.csv",
+                             "screenshots/grok-build-unchecked.png", "screenshots/grok-build-checked.png",
                              "experiments/cursor_browser.mjs",
                              "experiments/chatgpt_chrome.mjs",
                              "experiments/claude_chrome.mjs",

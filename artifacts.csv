@@ -44,3 +44,4 @@ Grok Build npm 1.0.75 macOS arm64,51476806,0883e119cc20e724690059c1233967b891a67
 Grok Build npm 1.0.104 macOS arm64,54009558,baf3b6e75c00da78b5a4f1c2b9e240c420dfbd3dc858fa0abba155a700d53e77,https://registry.npmjs.org/@xai-official/grok-darwin-arm64/-/grok-darwin-arm64-1.0.104.tgz,grok-npm-104,
 Grok Build npm 1.0.115 macOS arm64,54760313,b3deefab0bee12759f73bad3668c3a328c8b02c87b433e4a26dd8c9a6768f81b,https://registry.npmjs.org/@xai-official/grok-darwin-arm64/-/grok-darwin-arm64-1.0.115.tgz,grok-npm-115,
 Grok Build npm 1.0.124 macOS arm64,58572548,fffbda94121e36d2c865657c7e4b30c38326a80326b45bfc5af795d4c7f7a132,https://registry.npmjs.org/@xai-official/grok-darwin-arm64/-/grok-darwin-arm64-1.0.124.tgz,grok-npm-124,
+Grok Build editor 3.37.9 macOS arm64,203119362,e83f61012a87495641fd36c737264cc8c7c1012b4aff30922c867eeb64fd251b,https://downloads.cursor.com/production/7dd8d6c50e5b31703f6680c0f888041fe403ee92/darwin/arm64/GrokBuild-darwin-arm64.dmg,cursor-new-mac,
