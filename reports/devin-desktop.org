@@ -1,0 +1,73 @@
+#+title: Devin Desktop
+#+date: 31 December 2026
+#+pins: devin-desktop
+
+Devin Desktop 3.18.13 (formerly Windsurf) reports which other coding tools appear to be installed. Its setup screen checks for seven paths belonging to other tools and names the matches in product analytics. In our Linux x64 test, those events and an extension startup event still carried an installation UUID and a device fingerprint with editor telemetry off and both account restrictions set.
+
+We ran the shipped JavaScript with a mock transport. We verified the fields at the Connect client and round-tripped the messages through its protobuf codec. We did not observe HTTP, server acceptance or retention.
+
+* Before sign-in
+Onboarding goes from the introduction to Customize, then on to sign-in. Customize starts the checks without waiting for an import choice. In =out/vs/workbench/workbench.desktop.main.js= see the screen order at byte 26874419, Customize at 26856209 and the two loops at 26862430 and 26862835. The lookup at 26635374 checks for existence under the home directory. Bytes 26636244 and 26636784 map names to paths.
+
+#+name: setup-detections
+#+begin_example
+Linux home path      RecordAnalyticsEvent.event_name
+.claude              CLAUDE_CODE_CLI_DETECTED
+.codex               CODEX_CLI_DETECTED
+.config/Claude       CLAUDE_APP_DETECTED
+.config/Codex        CODEX_APP_DETECTED
+.cursor              CURSOR_DETECTED
+.vscode              VSCODE_DETECTED
+.config/JetBrains    JETBRAINS_DETECTED
+#+end_example
+
+A leftover directory can trigger a match. These checks need neither an executable nor a transcript. The same screen checks Devin’s own data directories. The seven events above carried an empty =extra= map and no fixture path. With no matching paths we got zero detection events.
+
+The workbench calls =devin.fireProductAnalyticsEvent= (26635851). In =extensions/windsurf/dist/extension.js=, the command handler at 2025173 forwards the event to =ProductAnalyticsLogger.logEvent= (3675288). Extension activation also calls that method directly with =WINDSURF_EXTENSION_ACTIVATED= (2032334). The separate feature check in =logFrequentEvent= does not apply to either call.
+
+* Which switch worked
+The [[https://docs.devin.ai/desktop/changelog#v3-6-22][3.6.22 release notes]] say product analytics wait for account status. The stable chat surface checks for usage level 3 and an account that allows telemetry. In the workbench see the editor setting (28211936, default =all=), level conversion (4445268), account check (7102390), chat parameters (11165365) and gate (11144998, called at 11152409). We tested that gate separately.
+
+The extension initializes its product logger at byte 2018716. We supplied the corresponding editor flag =env.isTelemetryEnabled= and synthetic account status. Account off sets =userStatus.disableTelemetry= and =userStatus.planStatus.planInfo.disableCodeSnippetTelemetry= to true. We verified that the metadata provider then returned =allowCodeSnippetTelemetry=false= (3538034–3538686). The product logger never consults that field.
+
+#+name: product-controls
+#+begin_example
+Editor   Account flags    Chat gate   Detections   Activation   Both IDs
+default  both false       enabled         7            1          yes
+off      both false       disabled        7            1          yes
+default  both true        disabled        7            1          yes
+off      both true        disabled        7            1          yes
+off      both true        disabled        0*           1          yes
+0* means no matching directories.
+#+end_example
+
+With no account status or key, both editor settings also produced the seven detections and startup event. The decoded =api_key= was empty. With our mock account it matched the synthetic key. We exercised the command after registration and waited for fingerprint generation. A full launch can race both steps. We did not test a live account, plan, model provider or enterprise deployment.
+
+* What links the reports
+The extension reads =codeium.installationId= from global state, generating and saving a UUID if missing (2009464, 3533950, 3679727). We reused the same in-memory storage across fresh module loads and changed the UUID generator’s answer. The original value survived.
+
+The provider separately starts fingerprint generation at 3534825. The function at 3689107 takes the OS username and system serial. If the serial has fewer than four characters it adds a sorted list of MAC addresses. The Linux helper tries the DMI serial (4473273), substitutes a dash for some missing values (4474000) and obtains MACs from network interfaces (4432610).
+
+#+name: fingerprint-inputs
+#+begin_example
+System fixture     device_fingerprint matched
+Long serial        SHA-512(serial + username)
+Serial "-"         SHA-512(sorted MACs joined by commas + "-" + username)
+#+end_example
+
+Neither the raw serial, username nor MAC appeared in the tested messages. All carried =os=, =installation_id= and =device_fingerprint=. The schema at 3102452 assigns 3 and 12 to the two identifiers. The logger uses the configured API server (3674882, 3712246), which defaults to =server.codeium.com= (3645782). We supplied that default with no saved override.
+
+* Processes and VS Code recent folders
+On non-Windows startup the ACP extension runs ~ps -axww -o pid=,ppid=,args=~. It parses the whole listing to find orphaned Devin agents. See =extension.js= bytes 2032234, 1448199 and 1473548–1475177. Given four synthetic rows, the shipped selector returned the detached Devin ACP process. It skipped Claude, Codex and a Devin child. We ran only the selector. We found no path from these command lines to the product events above.
+
+The empty Welcome view requests VS Code recents if Devin’s own workspace list is empty (workbench 8202828, 8204849). The extension reads =history.recentlyOpenedPathsList= from VS Code’s =User/globalStorage/state.vscdb= and returns distinct folder URIs (2021648, 3543059–3544350). The Welcome view uses those paths locally. Its open event passes =recentFolderSource= and =recentFolderCount= (8206469). We traced this branch in code.
+
+* Reproduce
+Verify the [[https://docs.devin.ai/desktop/releases][stable Linux archive]] below. Extract =Devin/resources/app= and run the [[file:../experiments/devin_desktop.mjs][offline test]] with Node 24.
+
+=node experiments/devin_desktop.mjs /path/to/Devin/resources/app=
+
+The test checks both bundle hashes. It substitutes file presence, extension storage, account state, system identifiers and the transport. The 14 cases repeat seven combinations with each serial fixture. No editor, process utility or model runs.
+
+* Disclosures
+Checked 31 December 2026. Cognition’s [[https://cognition.com/legal/privacy-policy][U.S. privacy policy]] covers device information and usage. Its [[https://docs.devin.ai/desktop/troubleshooting/windsurf-common-issues][Desktop support page]] describes the account opt-out for code snippets. [[https://cognition.com/legal/data-processing-statement][DPA Appendix C]] lists Hex, Sentry and Datadog for system logs. We did not establish forwarding of these product events to any of them.
