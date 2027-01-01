@@ -20,7 +20,7 @@ VS Code called Codex the primary assistant in a workspace where we never ran it.
 The editor tests stopped at mock services. The Gemini and Codex CLI requests reached a local server. A file or environment variable alone cannot establish whether anyone used a tool.
 
 * Source code in a separate request
-Two researchers [[file:reports/codex.org::*The separate desktop upload][reported uncommitted code in ChatGPT Desktop analytics]] with analytics and model training off. We found three more routes for source text. Both had gates that stopped the events in our tests.
+Two researchers [[file:reports/codex.org::*The separate desktop upload][reported uncommitted code in ChatGPT Desktop analytics]] with analytics and model training off. In three other clients, we could switch these reports on and off in isolated tests.
 
 | Client | What reached the mock sender | Conditions |
 |--------+------------------------------+------------|
