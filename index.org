@@ -34,6 +34,10 @@ With analytics off, Codex sent its installation ID three times in one request. C
 | [[file:reports/cursor-cli.org][Cursor CLI]] | — Pending | A signed-in prompt with =x-ghost-mode: false= produced three event batches and three log uploads. | An isolated test kept shell metadata with the privacy flag on. Live comparison pending. |
 | [[file:reports/antigravity-cli.org][Antigravity CLI]] | — Pending | Startup code records shell and SSH status. Print mode records whether permission checks were skipped. | The environment variable we tested left connection attempts to Google unchanged. Account switch untested. |
 
+*Separate evidence.* A [[file:reports/claude-desktop.org][Claude Desktop cache entry]] contains a chat title in a Sift image URL. The account settings and region are unknown. We excluded it from the ratings.
+
+Ratings cover the named builds and routes. A persistent ID can link sessions even on a service request. Most tests used local servers. The Cursor CLI report includes a signed-in turn. [[file:background.csv][Background requests]] · [[file:requests.csv][Prompt requests]] · [[file:artifacts.csv][Pinned releases]].
+
 * Browser extensions
 We unpacked the signed Chrome releases. The tests used synthetic profiles and local receivers. [[file:reports/cursor.org::*Inside the browser tab][Cursor’s built-in browser]] kept a prefilled field in a simulated edit-history upload. Privacy Mode stopped it.
 
@@ -45,7 +49,3 @@ We unpacked the signed Chrome releases. The tests used synthetic profiles and lo
 | [[file:reports/shiffbot.org][Google ShiffBot]] | 🔴 Isolated | A repeated answer triggered a log with both prompts, the prior answer and console text. A vote put the answer in Analytics. | No analytics switch found. The cookie notice was still open. |
 
 Google’s [[https://codelabs.developers.google.com/agentic-ui-automation-with-antigravity][Antigravity browser agent]] now uses Chrome DevTools directly. [[https://support.google.com/chrome/answer/16283624?hl=en][Gemini in Chrome]] is built in. We could not verify historical Antigravity or Project Mariner packages.
-
-*Separate evidence.* A [[file:reports/claude-desktop.org][Claude Desktop cache entry]] contains a chat title in a Sift image URL. The account settings and region are unknown. We excluded it from the ratings.
-
-Ratings cover the named builds and routes. A persistent ID can link sessions even on a service request. Most tests used local servers. The Cursor CLI report includes a signed-in turn. [[file:background.csv][Background requests]] · [[file:requests.csv][Prompt requests]] · [[file:artifacts.csv][Pinned releases]].
