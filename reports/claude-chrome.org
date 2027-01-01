@@ -1,0 +1,81 @@
+#+title: Claude in Chrome
+#+date: 31 December 2026
+#+pins: claude-chrome
+
+Claude in Chrome 1.0.127 put the hostname and port of a one-time site grant in a usage report alongside account, organization and installation IDs. The same installation ID appeared in a startup event with no account. We ran the shipped functions offline with invented profiles and a local replacement for =fetch=. The rating is pending. Two remote settings affected what we could reproduce.
+
+* A site permission in analytics
+We simulated the first policy check of a browser session, then a one-time permission grant in the extension’s popup. We forced the event queue to flush. The signed-in fixture allowed user-derived analytics. Both events used the same =anonymous_id= in =properties=. This UUID comes from Chrome’s local extension storage. The account cleanup routine preserves it.
+
+#+name: permission-events
+#+begin_example
+POST api.anthropic.com/api/event_logging/v2/batch
+ProductAnalyticsEvent                         account_uuid  organization_uuid  anonymous_id  host
+claude_chrome.managed_policy.read_at_start    present       present            same          absent
+claude_chrome.permission.grant_written        present       present            same          private.example:8443
+#+end_example
+
+With user-derived analytics restricted, the grant still included all three IDs and replaced the host with =hipaa_redacted=. With no account, the startup row had just the installation ID of the three. We reused the same mock local storage across runs.
+
+The extension reads the =cookies.analytics= decision. A simulated refusal suppressed both rows when =chrome_ext_telemetry_follows_choice= was on. With that flag off, the same refusal allowed both rows. Global Privacy Control also suppressed both with the flag on. We supplied the decisions locally. We did not test a live account, the server’s flag assignments or the effect of changing a setting on claude.ai.
+
+* What the safety check sees
+The side panel can check its target tab as it opens. On a cache miss the hosted check builds an authenticated request. Despite the endpoint name, the URL field held readable text. Our example lost its fragment and kept the path and query. The signed-out and locally blocked cases produced no request in this test.
+
+#+name: safety-url
+#+begin_example
+Input   https://notes.example./folder/item?q=sample#fragment
+POST    api.anthropic.com/api/web/url_hash_check/browser_extension
+url     https://notes.example/folder/item?q=sample
+#+end_example
+
+This check supports site restrictions. It runs separately from analytics. The manifest also loads an accessibility helper in all matching frames at document start. The helper defines a function for reading a page. Its presence alone does not establish a page upload.
+
+* Did the site let Claude in?
+A separate counter needs =browser_top_site_load_counts= enabled and fresh permission for both user-derived and third-party analytics. We simulated a Claude navigation to a listed subdomain, a page titled “Sign in” and a successful load in the same tab. The code inferred a possible login from the title. It could not distinguish a human action from an automatic redirect.
+
+#+name: site-count
+#+begin_example
+POST api.anthropic.com/claudeai-rpc/anthropic.claudeai_edge.v1.ClientMetricsService/ReportMetrics
+top_site_loads[0]
+site          chatgpt.com
+status        200
+failed        false
+maybe_captcha false
+maybe_login   true
+got_in_later  yes
+got_in_by     person_or_itself
+count         1
+#+end_example
+
+The row omitted the title, path and query. The request wrapper requires an account token. The list contains 10,207 distinct domains, including =chatgpt.com=, =grok.com= and =claude.ai=. We found no special treatment for competing assistants here. With no Claude navigation, an incognito tab, an unlisted site, the counter off or third-party analytics restricted, that test produced no row.
+
+* Reproduce
+Run the [[file:../experiments/claude_chrome.mjs][offline test]] with Node 24, using the extracted extension.
+
+=node --permission --allow-fs-read=/path/to/assets experiments/claude_chrome.mjs /path/to/assets=
+
+Match the original CRX3 against the release ledger. We verified all three signatures and matched the signing key’s extension ID to [[https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn][Anthropic’s Chrome Web Store listing]]. Google’s updater returned 1.0.127 while the listing we saw showed 1.0.126. Read the four-byte little-endian header length at byte 8. Add 12 to find the ZIP offset. The following zero-based offsets refer to unmodified members under =assets/=.
+
+#+name: bundle-offsets
+#+begin_example
+service-worker.ts-DgGgCgv9.js            1291383 startup check    1293305 consent decision
+boot-B7CIpnir.js                           67339 popup grant
+sidePanelContexts-2_BAZOJC.js              60309 profile rules      62655 consent flag
+                                           89533 UUID               91127 grant event
+                                           95531 serializer        112492 content filter
+                                          113892 endpoint          114117 ID plugin
+lastWindow-CxuyELtC.js                     21654 retained keys      24368 refusal gate
+SidePanel-G7RRihgo.js                    1623908 tab check
+modelAccess-Bm5PaGJ1.js                    35401 normalize URL      37748 request body
+accessibility-tree.js-CXZeLUw0.js            215 tree builder
+ShortcutExecutionService-DTM63MkX.js      255648 consent type      384155 navigate tool
+chatWindowHandover-DAx9SLgy.js            435709 count flag        436338 sites
+                                          576146 navigation        579034 title
+                                          580568 report body
+#+end_example
+
+* Disclosure
+Checked 31 December 2026. The store lists web history, user activity and website content. Anthropic’s [[https://support.claude.com/en/articles/13065128-claude-in-chrome-admin-controls][admin guide]] describes site controls and telemetry. The [[https://www.anthropic.com/legal/privacy][privacy policy]] covers usage data. Its [[https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training][consumer training guidance]] includes Chrome data in the scope of model improvement. That setting is separate from the analytics choice tested here.
+
+The [[https://trust.anthropic.com/subprocessors/][subprocessor list]] includes Sentry for error handling and support outside Claude for Government. The extension checks vendor telemetry permission before sending errors (=SentryService-DvKspYUF.js=, byte 70207). Its Datadog configuration checks vendor permission and sets the session replay rate to zero (=useCanCallModels-BqJNUea4.js=, bytes 92775 and 95808). We did not observe production traffic or forwarding to either service.

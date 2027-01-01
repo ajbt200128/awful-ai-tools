@@ -11,106 +11,109 @@ Codex and Claude Code kept a stable ID on prompts after their background reports
 - · No conclusion
 - † Code, docs, isolated test or external cache
 
-| Data | [[file:reports/codex.org][Codex CLI]] | [[file:reports/claude-code.org][Claude Code]] | [[file:reports/gemini.org][Gemini CLI]] | [[file:reports/cursor.org][Cursor IDE]] | [[file:reports/antigravity.org][Antigravity IDE]] | [[file:reports/claude-desktop.org][Claude Desktop]] | [[file:reports/vscode.org][VS Code + Copilot]] | [[file:reports/copilot-cli.org][Copilot CLI]] | [[file:reports/opencode.org][OpenCode]] | [[file:reports/pi.org][Pi]] | [[file:reports/cursor-cli.org][Cursor CLI]] | [[file:reports/antigravity-cli.org][Antigravity CLI]] | [[file:reports/devin-cli.org][Devin CLI]] | [[file:reports/devin-desktop.org][Devin Desktop]] | [[file:reports/grok-cli.org][Grok CLI npm]] | [[file:reports/grok-desktop.org][Grok Agents Window]] | [[file:reports/chatgpt-chrome.org][ChatGPT for Chrome]] | [[file:reports/chatgpt-search.org][ChatGPT search]] |
-|------+-------+------+------+------+------+------+------+------+------+------+------+------+------+------+------+------+-------+-------|
-| *Network adapter* | | | | | | | | | | | | | | | | |  |  |
-| Raw MAC address | · | · | · | – | – | · | – | · | · | · | · | · | · | – | · | · | · | · |
-| MAC in device fingerprint | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇◆† | · | · | · | · |
-| MAC hash in backend header | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇† | · | · |
-| MAC hash in usage reports | · | · | · | ◇◆† | ◇◆† | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · |
-| MAC hash in chat header | · | · | · | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · |
-| *Usage and diagnostics* | | | | | | | | | | | | | | | | |  |  |
-| Installed CLI detection | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | ● | ◇◆† | · | · | · | · |
-| Setup directory matches | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇◆† | · | · | · | · |
-| Device fingerprint across profiles | · | · | · | · | · | · | · | · | · | · | · | · | ● | · | · | · | · | · |
-| Import counts | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇† | · | · |
-| CLI command matched | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Primary assistant and scores | · | · | · | · | · | · | ↓† | · | · | · | · | · | · | · | · | · | · | · |
-| Other tools’ rule-file counts | · | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Host editor label | · | · | ◇↓ | · | · | · | · | · | · | · | · | ◇† | · | · | · | · | · | · |
-| Branch and repo owner | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Git patch and untracked text | · | · | · | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · |
-| File text and terminal output | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Selected skill name | · | · | · | · | · | · | · | · | · | · | ◇† | · | · | · | · | · | · | · |
-| Other CLI session IDs | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Other CLI timestamps and lengths | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Claude session message count | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Event reporting | ↓ | ↓ | ↓ | ◇◆† | ◆† | · | ↓† | ↓† | – | · | ◇ | ◇† | ● | ◆† | · | ◇† | ●† | · |
-| Profile or install ID | ↓ | ↓ | ↓ | ◇◆† | · | · | · | · | · | · | · | · | ● | ◆† | · | · | ●† | · |
-| OS machine ID hash | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Cached account email | · | · | ◇↓ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| GitHub repo hash | · | · | ◇↓ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Workflow, PR and issue | · | · | ◇↓ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| OS version | ●† | · | · | · | ◆† | · | · | · | · | · | · | · | ● | · | · | · | · | · |
-| CPU and memory use | · | ↓ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| CPU model | · | · | ↓ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Core count | · | · | ↓ | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Total RAM | · | · | ↓ | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| GPU field | · | · | ↓ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Tool activity | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Error message in stack | · | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Previously queued URL | · | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| SSH session flag | · | · | · | · | ◆† | · | · | · | · | · | ◇ | ◇† | · | · | · | · | · | · |
-| Shell and terminal | · | · | · | · | · | · | · | · | · | · | ◇ | ◇† | ● | · | · | · | · | · |
-| Local time zone | · | · | · | · | · | · | · | · | · | · | ◇ | · | · | · | · | · | · | · |
-| CI and TTY flags | · | · | · | · | · | · | · | · | · | · | ◇ | · | · | · | · | · | · | · |
-| OS family | · | · | · | · | ◆† | · | · | · | · | · | ◇ | ◇† | ● | ◆† | · | ◇† | · | · |
-| Host CPU architecture | · | · | · | · | · | · | · | · | · | · | · | · | ● | · | · | ◇† | · | · |
-| Terminal size ranges | · | · | · | · | · | · | · | · | · | · | · | ◇† | · | · | · | · | · | · |
-| Skip permissions flag | · | · | · | · | · | · | · | · | · | · | · | ◇† | · | · | · | · | · | · |
-| Provider and key-set flag | · | · | · | · | · | · | · | · | · | · | · | ◇† | · | · | · | · | · | · |
-| *Browser activity* |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Page outline and form values | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Page URL and title in edit history | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Account email in usage event | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇† | · |
-| Toolbar pin state | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ●† | · |
-| Install ID visible to site | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇† | · |
-| *Process reports* | | | | | | | | | | | | | | | | |  |  |
-| PID, parent PID and session ID | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Owner agent and request IDs | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Per-process CPU and RAM | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Custom process name and hash | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Third-party extension ID | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Filtered Git arguments | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Chrome processes and arguments | · | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| *Security and hardware* | | | | | | | | | | | | | | | | |  |  |
-| Antivirus status | · | · | · | ◇◆† | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · |
-| Disk encryption | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · |
-| ID in fraud check | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · |
-| Hardware serials | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | – | · | · | · | · |
-| TPM public key | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · |
-| *Page views in an external cache* | | | | | | | | | | | | | | | | |  |  |
-| Chat title and URL | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · |
-| User and cookie IDs | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · |
-| Canvas fingerprint | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · |
-| Private browsing flag | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · |
-| *Model requests* | | | | | | | | | | | | | | | | |  |  |
-| Terminal or editor label | ◇◆ | · | ◇◆ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Stable client ID | ◆ | ◆ | ↓ | · | · | · | ◇◆† | · | – | – | · | · | · | · | ◆ | · | · | · |
-| Hardware-derived agent ID | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◆ | · | · | · |
-| Working directory | ◆ | ◆ | ◆ | · | · | · | · | ● | ● | ● | · | · | · | · | · | · | · | · |
-| Git remote URL | ◇◆ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Git remote hash | · | · | · | · | · | · | · | · | ◇◆ | · | · | · | · | · | · | · | · | · |
-| Commit hash | ◇◆ | · | · | · | · | · | · | · | ◇◆ | · | · | · | · | · | · | · | · | · |
-| Dirty flag or filename | ◇◆ | ◇↓ | ◇◆ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Git name and branch | · | ◇↓ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| *Other requests* | | | | | | | | | | | | | | | | |  |  |
-| Alternative CLI flag in ad request | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| Prompt in separate title request | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇◆ | · | · | · |
-| Transcript in Blame summary | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇◆† | · | · |
-| Prior crash paths in bug report | · | · | · | · | · | · | · | · | · | ◇↓† | · | · | · | · | · | · | · | · |
-| Git details on MCP call | ◇◆ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| ID on feature checks | ↓ | ↓ | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | ●† | · |
-| RAM on feature check | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · |
-| ID on update check | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · |
-| ID on service handshake | · | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · |
-| Device ID in sign-in URL | · | · | · | · | · | · | · | · | · | ◇◆† | · | · | · | · | · | · | · | · |
-| Provider in catalog URL | · | · | · | · | · | · | · | · | · | ◇↓† | · | · | · | · | · | · | · | · |
-| Runtime and CPU architecture | · | · | · | · | · | · | · | · | · | ◇↓† | · | · | · | · | · | · | · | · |
-| Prompt in custom exports | · | · | ◇◆ | · | · | · | · | ◇ | ◇◆ | · | · | · | · | · | · | · | · | · |
-| Skill name in custom trace | · | · | · | · | · | · | · | ◇◆ | · | · | · | · | · | · | · | · | · | · |
-| Username in custom trace | · | · | · | · | · | · | · | · | ◇◆ | · | · | · | · | · | · | · | · | · |
-| ID and email in custom logs | · | · | ◇◆ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Data | [[file:reports/codex.org][Codex CLI]] | [[file:reports/claude-code.org][Claude Code]] | [[file:reports/gemini.org][Gemini CLI]] | [[file:reports/cursor.org][Cursor IDE]] | [[file:reports/antigravity.org][Antigravity IDE]] | [[file:reports/claude-desktop.org][Claude Desktop]] | [[file:reports/vscode.org][VS Code + Copilot]] | [[file:reports/copilot-cli.org][Copilot CLI]] | [[file:reports/opencode.org][OpenCode]] | [[file:reports/pi.org][Pi]] | [[file:reports/cursor-cli.org][Cursor CLI]] | [[file:reports/antigravity-cli.org][Antigravity CLI]] | [[file:reports/devin-cli.org][Devin CLI]] | [[file:reports/devin-desktop.org][Devin Desktop]] | [[file:reports/grok-cli.org][Grok CLI npm]] | [[file:reports/grok-desktop.org][Grok Agents Window]] | [[file:reports/chatgpt-chrome.org][ChatGPT for Chrome]] | [[file:reports/chatgpt-search.org][ChatGPT search]] | [[file:reports/claude-chrome.org][Claude in Chrome]] |
+|------+-------+------+------+------+------+------+------+------+------+------+------+------+------+------+------+------+-------+-------+-------|
+| *Network adapter* | | | | | | | | | | | | | | | | |  |  |  |
+| Raw MAC address | · | · | · | – | – | · | – | · | · | · | · | · | · | – | · | · | · | · | · |
+| MAC in device fingerprint | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇◆† | · | · | · | · | · |
+| MAC hash in backend header | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇† | · | · | · |
+| MAC hash in usage reports | · | · | · | ◇◆† | ◇◆† | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · | · |
+| MAC hash in chat header | · | · | · | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · |
+| *Usage and diagnostics* | | | | | | | | | | | | | | | | |  |  |  |
+| Installed CLI detection | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | ● | ◇◆† | · | · | · | · | · |
+| Setup directory matches | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇◆† | · | · | · | · | · |
+| Device fingerprint across profiles | · | · | · | · | · | · | · | · | · | · | · | · | ● | · | · | · | · | · | · |
+| Import counts | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇† | · | · | · |
+| CLI command matched | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Primary assistant and scores | · | · | · | · | · | · | ↓† | · | · | · | · | · | · | · | · | · | · | · | · |
+| Other tools’ rule-file counts | · | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Host editor label | · | · | ◇↓ | · | · | · | · | · | · | · | · | ◇† | · | · | · | · | · | · | · |
+| Branch and repo owner | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Git patch and untracked text | · | · | · | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · | · |
+| File text and terminal output | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Selected skill name | · | · | · | · | · | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · |
+| Other CLI session IDs | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Other CLI timestamps and lengths | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Claude session message count | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Event reporting | ↓ | ↓ | ↓ | ◇◆† | ◆† | · | ↓† | ↓† | – | · | ◇ | ◇† | ● | ◆† | · | ◇† | ●† | · | ●† |
+| Profile or install ID | ↓ | ↓ | ↓ | ◇◆† | · | · | · | · | · | · | · | · | ● | ◆† | · | · | ●† | · | ●† |
+| OS machine ID hash | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Cached account email | · | · | ◇↓ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| GitHub repo hash | · | · | ◇↓ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Workflow, PR and issue | · | · | ◇↓ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| OS version | ●† | · | · | · | ◆† | · | · | · | · | · | · | · | ● | · | · | · | · | · | · |
+| CPU and memory use | · | ↓ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| CPU model | · | · | ↓ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Core count | · | · | ↓ | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Total RAM | · | · | ↓ | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| GPU field | · | · | ↓ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Tool activity | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Error message in stack | · | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Previously queued URL | · | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| SSH session flag | · | · | · | · | ◆† | · | · | · | · | · | ◇ | ◇† | · | · | · | · | · | · | · |
+| Shell and terminal | · | · | · | · | · | · | · | · | · | · | ◇ | ◇† | ● | · | · | · | · | · | · |
+| Local time zone | · | · | · | · | · | · | · | · | · | · | ◇ | · | · | · | · | · | · | · | · |
+| CI and TTY flags | · | · | · | · | · | · | · | · | · | · | ◇ | · | · | · | · | · | · | · | · |
+| OS family | · | · | · | · | ◆† | · | · | · | · | · | ◇ | ◇† | ● | ◆† | · | ◇† | · | · | · |
+| Host CPU architecture | · | · | · | · | · | · | · | · | · | · | · | · | ● | · | · | ◇† | · | · | · |
+| Terminal size ranges | · | · | · | · | · | · | · | · | · | · | · | ◇† | · | · | · | · | · | · | · |
+| Skip permissions flag | · | · | · | · | · | · | · | · | · | · | · | ◇† | · | · | · | · | · | · | · |
+| Provider and key-set flag | · | · | · | · | · | · | · | · | · | · | · | ◇† | · | · | · | · | · | · | · |
+| *Browser activity* |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Page outline and form values | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Page URL and title in edit history | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Account email in usage event | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇† | · | · |
+| Toolbar pin state | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ●† | · | · |
+| Install ID visible to site | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇† | · | · |
+| Site and port in grant event | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇† |
+| Site login inference | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇† |
+| URL query in safety check | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇† |
+| *Process reports* | | | | | | | | | | | | | | | | |  |  |  |
+| PID, parent PID and session ID | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Owner agent and request IDs | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Per-process CPU and RAM | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Custom process name and hash | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Third-party extension ID | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Filtered Git arguments | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Chrome processes and arguments | · | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| *Security and hardware* | | | | | | | | | | | | | | | | |  |  |  |
+| Antivirus status | · | · | · | ◇◆† | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Disk encryption | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| ID in fraud check | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Hardware serials | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | – | · | · | · | · | · |
+| TPM public key | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| *Page views in an external cache* | | | | | | | | | | | | | | | | |  |  |  |
+| Chat title and URL | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| User and cookie IDs | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Canvas fingerprint | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Private browsing flag | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| *Model requests* | | | | | | | | | | | | | | | | |  |  |  |
+| Terminal or editor label | ◇◆ | · | ◇◆ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Stable client ID | ◆ | ◆ | ↓ | · | · | · | ◇◆† | · | – | – | · | · | · | · | ◆ | · | · | · | · |
+| Hardware-derived agent ID | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◆ | · | · | · | · |
+| Working directory | ◆ | ◆ | ◆ | · | · | · | · | ● | ● | ● | · | · | · | · | · | · | · | · | · |
+| Git remote URL | ◇◆ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Git remote hash | · | · | · | · | · | · | · | · | ◇◆ | · | · | · | · | · | · | · | · | · | · |
+| Commit hash | ◇◆ | · | · | · | · | · | · | · | ◇◆ | · | · | · | · | · | · | · | · | · | · |
+| Dirty flag or filename | ◇◆ | ◇↓ | ◇◆ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Git name and branch | · | ◇↓ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| *Other requests* | | | | | | | | | | | | | | | | |  |  |  |
+| Alternative CLI flag in ad request | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Prompt in separate title request | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇◆ | · | · | · | · |
+| Transcript in Blame summary | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇◆† | · | · | · |
+| Prior crash paths in bug report | · | · | · | · | · | · | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · |
+| Git details on MCP call | ◇◆ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| ID on feature checks | ↓ | ↓ | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | ●† | · | · |
+| RAM on feature check | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| ID on update check | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| ID on service handshake | · | · | · | · | · | · | ◇† | · | · | · | · | · | · | · | · | · | · | · | · |
+| Device ID in sign-in URL | · | · | · | · | · | · | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · |
+| Provider in catalog URL | · | · | · | · | · | · | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · |
+| Runtime and CPU architecture | · | · | · | · | · | · | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · |
+| Prompt in custom exports | · | · | ◇◆ | · | · | · | · | ◇ | ◇◆ | · | · | · | · | · | · | · | · | · | · |
+| Skill name in custom trace | · | · | · | · | · | · | · | ◇◆ | · | · | · | · | · | · | · | · | · | · | · |
+| Username in custom trace | · | · | · | · | · | · | · | · | ◇◆ | · | · | · | · | · | · | · | · | · | · |
+| ID and email in custom logs | · | · | ◇◆ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 
 * One MAC address, three matching IDs
 We gave the [[file:experiments/mac_ids.mjs][three ID generators]] the same invented network adapter. Each skipped a zero address, took the first eligible MAC string and hashed its UTF-8 bytes without a salt. The same input produced the same ID across products.

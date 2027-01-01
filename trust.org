@@ -23,6 +23,7 @@ We compared vendor disclosures with the client reports. Subprocessor lists name 
 |--------+------------+----------|
 | [[file:reports/chatgpt-chrome.org][ChatGPT for Chrome]] | OpenAI’s [[https://openai.com/policies/privacy-policy/][policy]] covers identifiers and usage. | The worker addressed pin reports to =ab.chatgpt.com=. It used a separate ID for status updates on ChatGPT pages. |
 | [[file:reports/chatgpt-search.org][ChatGPT search]] | OpenAI [[https://help.openai.com/en/articles/9237897-searching-the-web-with-chatgpt][describes search routing]]. | The manifest puts the query in the ChatGPT URL. The page marker is the same for every install. |
+| [[file:reports/claude-chrome.org][Claude in Chrome]] | Anthropic [[https://www.anthropic.com/legal/privacy][covers usage]] and [[https://trust.anthropic.com/subprocessors/][lists Sentry]]. | The grant event went to the mock Anthropic endpoint. The safety check separately included the URL query. |
 
 * How to read a destination
 Most HTTP tests used local receivers. A request addressed to a vendor shows the intended destination. A DNS alias can identify the service behind a hostname. We cannot see how a service forwards data internally. [[file:methods.org][Test methods]] · [[file:metadata.org][Compare fields]].
