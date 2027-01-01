@@ -2,7 +2,7 @@
 
 What coding agents send by default and what they still send after you opt out. The [U.S. survey](https://awfulaitools.com/) covers coding tools and browser extensions, with pinned releases, request excerpts and offline tests.
 
-- [Grok/Cursor collects prompts and images sent to local models, and can train on them by default](https://awfulaitools.com/blog2)
+- [Grok/Cursor collects prompts sent to local models. Can train on them by default](https://awfulaitools.com/blog2)
 - [Most frontier labs are tracking you, and you cannot stop them](https://awfulaitools.com/blog)
 - [Check browser extensions](https://awfulaitools.com/#browser-extensions)
 - [Compare fields by client](https://awfulaitools.com/metadata)
