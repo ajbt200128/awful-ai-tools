@@ -1,0 +1,111 @@
+#+title: Grok Build Agents Window
+#+date: 31 December 2026
+#+pins: cursor-new-linux
+
+Before showing an import offer, Grok Build 3.37.9 can read the first prompt in Codex transcripts from other projects. With the offer enabled and conversation import off, two invented titles stayed in memory. The analytics batch identified the offer that appeared. We found neither title in it.
+
+A separate Enterprise feature can put a conversation transcript into an analytics request after a commit. The feature is off by default. We tested both paths in memory with synthetic settings. The live rollout and delivery remain unverified.
+
+* Which Agents Window
+The [[https://grok.com/product/download][Grok Build 3.37 download]] for [[https://api2.cursor.sh/updates/download/golden/linux-x64-deb/cursor/3.37][Linux x64 Debian]] delivered =cursor_3.37.9_amd64.deb=. Its size and SHA-256 matched the [[file:cursor.org][Cursor IDE]] release. In =product.json= lines 277–283 the internal name is Cursor and the display name is Grok Build.
+
+This test covers the [[https://grok.com/news/cursor-is-now-grok-build][rewritten Agents Window]], called Molten in the bundle. A rollout flag or beta setting can select that interface. The same installer includes an older Agents Window and the editor. See =out/main.js= at 2147203, 2226650 and 2278904. The [[https://docs.grok.com/build/agents-window/enterprise/controls-by-surface][terminal app]] installs separately.
+
+* Before clicking Import
+An empty agent pane outside a split view can offer to import conversations. The Codex check requires =molten_codex_import_offer=, conversation import off and an undismissed offer. The local =Show Codex Conversations= preference starts off. We supplied both gate results. The bundle lists the offer flag as =bundled:null=. We could not establish who gets it.
+
+With a watched project, the check looks under =$CODEX_HOME/sessions= or =~/.codex/sessions=. It considers up to 1,000 rollout filenames and filters modification times to the last 30 days. It checks candidates in groups of eight. The line reader stops after reaching 256 KiB of retained lines or 16 MiB of stream chunks. For a new file it can extract a title from the first user message before comparing the working directory to the watched projects.
+
+We supplied two recent transcripts and one watched directory. The local cache contained both titles, including the other project’s. The engine returned a single true value for Codex. With the offer flag off or the offer dismissed, the check read neither transcript.
+
+** The Claude Code offer
+The Claude check can run when chat import or plugin support is off and the offer has not been dismissed. Third-party support starts on. Without a saved preference, =Show Claude Code Conversations= depends on =import_cc_conversation_default=.
+
+The check looks for =~/.claude.json= and =~/.claude/projects=, reads =plugins/installed_plugins.json= under =~/.claude= and counts visible skill directories. It counts up to 50 recent JSONL files per watched project over 30 days. It did not read Claude prompt text in this check.
+
+A qualifying Claude offer takes precedence over Codex even when both checks run. We invoked the displayed card’s impression callback, then separately tested the Claude sync callback with chat import left off. One synthetic plugin and one skill contributed to the plugin count.
+
+#+name: import-card-events
+#+begin_example
+AnalyticsService.Batch   Event and properties, separate displays
+glass.codex_import.cta_shown              {}
+glass.claude_code_import.cta_shown        {}
+glass.claude_code_import.modal_sync_clicked
+  pluginsAlreadyOn=true   pluginsSelected=true   chatsSelected=false
+  chatCount=1             pluginCount=2
+#+end_example
+
+We supplied a mock signed-in transport and passed the callbacks directly to the engine’s window event handler. The real client can add =open_windows=. The queue adds a message ID, time and client context. Dismissing the cards stopped these checks in our test. This does not control the [[file:cursor.org::*Terminal activity and transcripts][editor’s terminal watcher]].
+
+* A transcript after a commit
+[[https://docs.grok.com/build/agents-window/integrations/cursor-blame][Grok Build Blame]] shows which lines came from an agent and offers conversation summaries. The documentation says this Enterprise feature starts disabled. A team admin can enable it. The tested path also needs the =cursor_blame= feature gate.
+
+A commit poll collects conversation IDs from added and deleted lines marked =composer=. After a successful commit report, the classifier can request a summary for each conversation. We supplied a local conversation with one user prompt, an edit tool call containing code and a tool result. The shipped formatter kept the prompt and tool arguments. It omitted the system message and result. The classifier read the formatted JSONL from an in-memory file and passed it to a substitute for =AnalyticsService.IngestConversation=. The text was in =transcript=. The similarly named =transcriptJson= was empty.
+
+#+name: blame-fields
+#+begin_example
+Feature and team enabled, Private Inference off
+Account mode   Commit message and repo name   Prompt and edit code
+usage-data               yes                          yes
+no-training              yes                          yes
+no-storage               no                           yes
+#+end_example
+
+The two columns describe different calls. The first is =AiService.ReportCommitAiAnalytics=. The second is the summary request. Private Inference stopped both. Turning off either Blame gate stopped the second. For transcripts over 2 MiB the reader takes complete lines from the beginning and end, with a truncation marker in between.
+
+The editor checks Privacy Mode before reading the transcript and again before the summary call (=out/vs/workbench/workbench.desktop.main.js= at 9338878 and 9339536). We found no equivalent check in the Molten classifier. These are synthetic combinations. We did not establish whether a live account can combine Legacy Privacy Mode with Blame, or how the server handles the request. The analytics service name alone does not establish training or retention.
+
+* Identifiers and policy
+The desktop host passes its machine ID and optional MAC-derived ID to Molten. Its common header builder can include both in =x-cursor-checksum= on backend calls. The MAC hash is cached as =telemetry.macMachineId=. The engine creates a separate random session ID at initialization. This is bundle evidence. The mock clients stopped before the network interceptor.
+
+The [[https://docs.grok.com/build/agents-window/help/security-and-privacy/privacy][Grok Build privacy guide]] links individuals to [[https://cursor.com/privacy][Anysphere’s policy]] and teams to [[https://trust.cursor.com/subprocessors][Cursor’s subprocessor list]]. We checked these pages on 31 December 2026. The guide says teams start with Privacy Mode on and describes a training restriction. We did not observe forwarding to a subprocessor.
+
+* Reproduce
+Run the [[file:../experiments/grok_desktop.mjs][offline test]] with Node 24 and networking disabled. It verifies four bundle members, exercises eight offer combinations and checks 24 combinations of Blame and privacy settings. File listings, lines, account settings, Git attribution, transport and message containers are synthetic. No account, Git command or model was used.
+
+=node experiments/grok_desktop.mjs /path/to/resources/app=
+
+Offsets below start at zero. Paths begin in =resources/app/=.
+
+#+name: agents-window-offsets
+#+begin_example
+molten/dist/renderer/assets/new-agent-pane-DWDO5n3I.js
+   24952   Claude eligibility, sync event at 25721
+   30830   Card impression, Claude and Codex cards at 33653 and 34561
+  253287   Empty agent pane
+molten/dist/renderer/assets/startup-shared-CsFtkZU4.js
+  761847   Settings used to decide which offers to check
+ 1564776   Renderer analytics forwarding
+molten/dist/renderer/assets/settings-view-C-L96NQx.js
+   31611   Claude setting, Codex at 32839
+molten/dist/renderer/assets/github-reconnect-DQWyU_9S.js
+    7687   Count requests, hold at 8212
+molten/dist/engine/claude-code-import.cjs
+    6735   Session listing and limits
+molten/dist/engine/ai-tracking-worker.cjs
+   51050   Conversation IDs, result at 61135
+molten/dist/engine/engine.cjs
+ 1680703   Import settings, Codex offer flag at 1934688
+ 2153186   Import choices, feature flags at 5979655
+ 8176882   Watched and followed roots, activation at 8177467
+ 8179947   Stream and line reader, Codex home at 8196837
+ 8183527   Claude counts, session listing at 8184882
+ 8187843   Codex title parser, limits at 8190726
+ 8193059   Candidate search, cache and offer at 8195545
+ 8490270   Result for the renderer
+ 9154317   Event queue and batch, signed-in transport at 9752161
+10262107   Window event handler registration
+ 2014514   Privacy enum values
+ 2151237   Blame team check, feature check at 9802027
+ 5465348   Commit poll, classification callback at 5476793
+ 5471741   Transcript reader, classifier at 5472776
+ 5473873   Commit field selection, report at 5480659
+ 8136161   Message fields, JSONL at 8137773, local file at 8164551
+ 9801464   Separate privacy settings, Private Inference at 9782215
+  463882   Header builder, Molten call at 1067190, interceptor at 1071010
+ 1070855   Client key and session ID
+out/main.js
+  680084   Adapter selection, SHA-256 at 680621
+ 2226224   Host identity, supplied at 2296758
+ 2554986   Cached MAC digest, storage at 2555438
+#+end_example
