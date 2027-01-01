@@ -6,6 +6,9 @@ VS Code called Codex the primary assistant in a workspace where we never ran it.
 * How clients identify other coding tools
 | Client | What it checks | Where the result goes |
 |--------+----------------+-----------------------|
+| [[file:reports/devin-cli.org::*The inventory before sign-in][Devin CLI]] | Searches the executable path for 33 names. No login required. | A local analytics receiver got all 33 names with imports and OpenTelemetry off. Emptying the test directory reduced the count to zero. |
+| [[file:reports/devin-desktop.org::*Before sign-in][Devin Desktop]] | Seven directories in the home folder. | Setup generated a product event per match. The extension’s mock transport saw them with the editor and account controls off. |
+| [[file:reports/grok-desktop.org::*Before clicking Import][Grok Agents Window]] | With the import offer on, the client read Codex prompt titles across projects. | Titles stayed local in this test. The impression named the offer. A separate Claude sync event included counts. |
 | [[file:reports/vscode.org::*A daily profile of other coding assistants][VS Code]] | A Codex config file scored 5 points. An enabled extension added 15. | At 20 points the daily usage report named Codex, with low confidence. Disabling usage reporting cleared the pending evidence. |
 | [[file:reports/cursor.org::*Which coding tools are installed][Cursor IDE 3.37.9]] | Startup checks for Claude, Codex, Amp, Gemini, agent and Antigravity. | Each match has an analytics event. The [[file:reports/cursor.org::*Server configuration and in-app ads][ad request]] kept a single flag for Claude or Codex under No Storage. |
 | [[file:reports/cursor.org::*Terminal activity and transcripts][Cursor terminal]] | Command names. An optional watcher can also read the last MiB of a Claude or Codex transcript. | Tool names reached analytics even with the watcher off. With it on, we saw status changes. We found no transcript text in the batch. |
@@ -17,12 +20,15 @@ VS Code called Codex the primary assistant in a workspace where we never ran it.
 The editor tests stopped at mock services. The Gemini and Codex CLI requests reached a local server. A file or environment variable alone cannot establish whether anyone used a tool.
 
 * Source code in a separate request
-Two researchers [[file:reports/codex.org::*The separate desktop upload][reported uncommitted code in ChatGPT Desktop analytics]] with analytics and model training off. We found two more routes for source text. Both had gates that stopped the events in our tests.
+Two researchers [[file:reports/codex.org::*The separate desktop upload][reported uncommitted code in ChatGPT Desktop analytics]] with analytics and model training off. We found three more routes for source text. Both had gates that stopped the events in our tests.
 
 | Client | What reached the mock sender | Conditions |
 |--------+------------------------------+------------|
+| [[file:reports/grok-desktop.org::*A transcript after a commit][Grok Agents Window]] | A prompt and an edit tool’s code in the Blame summary request, even with synthetic No Storage. | Enterprise Blame enabled, feature gate on and Private Inference off. Live eligibility unknown. |
 | [[file:reports/vscode.org::*Git diffs in Copilot telemetry][VS Code + Copilot]] | An existing edit and the complete text of an untracked file at chat start. An excluded file’s relative path remained. | Eligible repository, usage reporting on and a token with ~restricted_telemetry=true~. We do not know which accounts qualify. |
 | [[file:reports/cursor.org::*Source text in edit history][Cursor IDE 3.37.9]] | An open file, a terminal command and its output, including our test patch. The tracker did not run Git. | Privacy Mode and Private Inference off, server flag on. |
+
+[[file:reports/grok-cli.org::*Where the title prompt went][Grok’s npm CLI]] put code from our prompt into a separate title request addressed to xAI. The main provider was local. That test concerns text we typed.
 
 [[file:reports/codex.org::*What the CLI does with a diff][Codex CLI’s line-count event]] has an empty fingerprints array. In [[file:reports/copilot-cli.org::*A lead in the native binary][Copilot CLI]] we found strings about diff snapshots. We have no payload for that path.
 
@@ -31,6 +37,7 @@ A user can also share more than expected. [[file:reports/pi.org::*Bug reports wi
 * Automatic and conditional reads
 | Client | When and what it reads | Where the data goes |
 |--------+------------------------+---------------------|
+| [[file:reports/devin-desktop.org::*Processes and VS Code recent folders][Devin Desktop]] | Cleanup requests PID, parent and arguments across processes. The empty Welcome view can read VS Code recents. | The selector kept a detached Devin process. The Welcome event named the source and count. We found no arguments or paths in the seven detection events. |
 | [[file:reports/cursor.org::*Other tools’ histories][Cursor IDE]] | At startup and hourly if enabled, 3.24.9 and 3.36.19 read Claude Code and Codex history. | No Storage kept session IDs, times, lengths and a Claude message count in analytics. No prompt text. [[file:changes.org::*No matching job in 3.37.9][No matching job in 3.37.9]]. |
 | [[file:reports/antigravity.org::*VS Code recents and browser launch diagnostics][Antigravity IDE]] | A failed browser launch can trigger a search for Chrome processes and the debugging port. | The diagnostic body included a command line and profile directory. Either opt-out flag removed them from new events. |
 | [[file:reports/gemini.org::*What the IDE detector reads][Gemini CLI]] | Interactive startup on Windows queries accessible processes and command lines, even with IDE mode off. | The detector dropped an unrelated process. The connection event we checked records the integration type. |

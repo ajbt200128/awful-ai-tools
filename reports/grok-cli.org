@@ -69,7 +69,7 @@ input[1].content  <user_query>
                   </user_query>
 #+end_example
 
-The main request used the custom key. The xAI title requests used the dummy xAI key. These are feature requests. We saw the text supplied in the prompt. Distinct strings in an untracked file and in Claude Code and Codex history files did not appear in the measured POSTs.
+This excerpt expands the line breaks inside the user message. The main request used the custom key. The xAI title requests used the dummy xAI key. These are feature requests. We saw the text supplied in the prompt. Distinct strings in an untracked file and in Claude Code and Codex history files did not appear in the measured POSTs.
 
 #+name: title-tests
 #+begin_example

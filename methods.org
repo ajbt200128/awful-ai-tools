@@ -12,11 +12,16 @@ We rate the version and route shown. We checked U.S. privacy notices and product
 
 🟢 *Little or no tracking by default.* The model request and background checks showed minimal tracking on the tested route.
 
-*Pending* means a missing test could change the rating. Cursor CLI lacks a signed-in comparison with Privacy Mode on. For Antigravity CLI we need the account switch and the contents of the requests.
+*Pending* means a missing test could change the rating. We lack signed-in Grok CLI traffic for the unified build and a live Agents Window rollout check. Cursor CLI lacks a signed-in comparison with Privacy Mode on. For Antigravity CLI we need the account switch and the contents of the requests.
 
 The VS Code + Copilot rating covers the chat API library. We tested the editor switch and the HTTP transport separately. Antigravity IDE’s rating rests on the serialized upload with synthetic account settings. Cursor IDE’s conditional rating covers 3.36.19, including the Windows probe and the history reader. Remote settings can prevent collection. On Linux 3.37.9 we [[file:changes.org::*No matching job in 3.37.9][rechecked the history reader and process monitor]] and tested [[file:reports/cursor.org::*Which coding tools are installed][tool detection]], terminal activity and edit history. Claude Desktop’s rating applies to enrolled users on the older build only.
 
 [[file:access.org][Local access]] covers reads outside a client’s own files or process tree. We traced what triggered each read and looked for the same fields in analytics, diagnostics and model context. We did not count a local lookup or a requested import as tracking.
+
+* The Grok and Devin tests
+The [[file:reports/grok-desktop.org][Grok Agents Window]] and [[file:reports/cursor.org][Cursor editor]] share a Linux installer. They run different code. We tested the two macOS [[file:reports/grok-cli.org][Grok terminal distributions]] separately, substituting a hardware profiler and routing model traffic to loopback. Only the npm build contributes to the main grid’s Grok CLI column.
+
+The [[file:reports/devin-cli.org][Devin CLI]] rating rests on the scope of its default inventory. Import and OpenTelemetry switches do not promise to disable it. The [[file:reports/devin-desktop.org][Devin Desktop]] rating covers the extension’s product events. We simulated the account restrictions and inspected serialized messages.
 
 * What the excerpts show
 - *HTTP.* A released client wrote the request to a local server or, where explicitly indicated, the vendor. A proxy CONNECT tells us only the destination the client tried to reach.

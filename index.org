@@ -8,7 +8,7 @@ With analytics off, Codex sent its installation ID three times in one request. C
 
 [[file:metadata.org][Compare fields by client]] · [[file:access.org][Other coding tools]] · [[file:access.org::*Source code in a separate request][Source code in telemetry]] · [[file:trust.org][Who gets the data?]]
 
-*Network MAC addresses.* [[file:reports/cursor.org][Cursor IDE]], [[file:reports/antigravity.org][Antigravity IDE]] and [[file:reports/vscode.org][VS Code + Copilot]] put the same SHA-256 hash of a test MAC address in outgoing fields. We found no raw address in those fields. We checked two builders in memory and one chat library over loopback. [[file:metadata.org][Compare the three paths]].
+*Network MAC addresses.* [[file:reports/cursor.org][Cursor IDE]], [[file:reports/antigravity.org][Antigravity IDE]] and [[file:reports/vscode.org][VS Code + Copilot]] put the same SHA-256 hash of a test MAC address in outgoing fields. We found no raw address in those fields. We checked two builders in memory and one chat library over loopback. [[file:reports/devin-desktop.org::*What links the reports][Devin Desktop]] can mix MAC addresses with a short serial and the username in a different hash. [[file:metadata.org][Compare the paths]].
 
 - 🔴 Persistent tracking after opt-out or invasive default
 - 🟡 Tracking with an opt-out
@@ -16,6 +16,9 @@ With analytics off, Codex sent its installation ID three times in one request. C
 
 | Client | Rating | Default behavior | After opt-out |
 |--------+--------+------------------+---------------|
+| [[file:reports/devin-cli.org][Devin CLI]] | 🔴 HTTP | Listing skills before login reported all 33 matching tool names to our local receiver. | Disabling imports and OpenTelemetry left the inventory intact. We found no documented consumer switch for this report. |
+| [[file:reports/devin-desktop.org][Devin Desktop]] | 🔴 In memory | Setup checked seven directories for other editors and CLIs. | The extension’s mock client kept detection events, the installation ID and a device fingerprint. The chat check stopped. |
+| [[file:reports/grok-cli.org][Grok CLI · npm]] | 🔴 HTTP | 1.0.122 sent a hardware-derived UUID to a custom model provider. | The ID remained. With an xAI key available, the prompt also went into a separate xAI title request. |
 | [[file:reports/codex.org][Codex CLI]] | 🔴 HTTP | The installation UUID appeared in a diagnostic event and a feature check. | Two custom endpoints received the same ID with reporting off. Some requests also carried the Git remote and commit. |
 | [[file:reports/claude-code.org][Claude Code]] | 🔴 HTTP | All 134 events in one batch carried the same profile ID. | The batch stopped. Changing gateways and API keys left the profile ID on prompts. |
 | [[file:reports/cursor.org][Cursor IDE]] | 🔴 Conditional | 3.24.9 and 3.36.19 can read Claude Code and Codex histories hourly. In 3.37.9 we found [[file:reports/cursor.org::*Which coding tools are installed][CLI checks]] but [[file:changes.org][no matching job]]. | No Storage kept session IDs, times and prompt lengths in a mock batch. A separate 3.36.19 timing test kept Defender status and both machine hashes. |
@@ -26,6 +29,8 @@ With analytics off, Codex sent its installation ID three times in one request. C
 | [[file:reports/copilot-cli.org][Copilot CLI]] | 🟡 Vendor docs | The CLI tried to reach four GitHub hosts with a local provider. GitHub documents usage reporting. | The client telemetry flag stopped the telemetry host. Offline mode stopped all four. Payloads unknown. |
 | [[file:reports/opencode.org][OpenCode]] | 🟢 OpenAI route | No persistent device ID or usage event observed. OpenCode’s own routes added a repository ID. | That header survived disabling background features. The OpenAI route omitted it. |
 | [[file:reports/pi.org][Pi]] | 🟢 API key | Analytics off. No persistent ID observed on API-key prompts. | A separate ChatGPT sign-in URL kept the installation UUID with analytics off. We stopped before authorization. |
+| [[file:reports/grok-cli.org::*What went to the provider][Grok CLI · unified]] | — Pending | 2.0.31 generated the hardware ID. Our custom provider received the title request and main turn without that ID. | The same result with telemetry off. We did not test a signed-in account. |
+| [[file:reports/grok-desktop.org][Grok Agents Window]] | — Pending | The import offer can read Codex titles across projects. We saw no titles in the impression event. | Optional Enterprise Blame kept prompt and edit text under simulated No Storage. Private Inference stopped it. |
 | [[file:reports/cursor-cli.org][Cursor CLI]] | — Pending | A signed-in prompt with =x-ghost-mode: false= produced three event batches and three log uploads. | An isolated test kept shell metadata with the privacy flag on. Live comparison pending. |
 | [[file:reports/antigravity-cli.org][Antigravity CLI]] | — Pending | Startup code records shell and SSH status. Print mode records whether permission checks were skipped. | The environment variable we tested left connection attempts to Google unchanged. Account switch untested. |
 
