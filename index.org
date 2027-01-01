@@ -42,6 +42,9 @@ We unpacked the signed Chrome releases. The tests used synthetic profiles and lo
 | [[file:reports/chatgpt-chrome.org][ChatGPT for Chrome]] | — Pending | Toolbar pin reports used the same UUID signed out and signed in. Sign-in added user ID and email. | No extension switch found. Account controls untested. |
 | [[file:reports/chatgpt-search.org][ChatGPT search]] | 🟢 Code | Search terms go to ChatGPT. The page gets a common installation marker. | No per-install ID or event sender in the extension. |
 | [[file:reports/claude-chrome.org][Claude in Chrome]] | — Pending | A one-time site grant put the host and port alongside installation, account and organization IDs. | Refusing analytics worked when a remote flag was on. Live value unknown. |
+| [[file:reports/shiffbot.org][Google ShiffBot]] | 🔴 Isolated | A repeated answer triggered a log with both prompts, the prior answer and console text. A vote put the answer in Analytics. | No analytics switch found. The cookie notice was still open. |
+
+Google’s [[https://codelabs.developers.google.com/agentic-ui-automation-with-antigravity][Antigravity browser agent]] now uses Chrome DevTools directly. [[https://support.google.com/chrome/answer/16283624?hl=en][Gemini in Chrome]] is built in. We could not verify historical Antigravity or Project Mariner packages.
 
 *Separate evidence.* A [[file:reports/claude-desktop.org][Claude Desktop cache entry]] contains a chat title in a Sift image URL. The account settings and region are unknown. We excluded it from the ratings.
 

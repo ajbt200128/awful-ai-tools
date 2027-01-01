@@ -1,0 +1,79 @@
+#+title: ShiffBot for Chrome
+#+date: 31 December 2026
+#+pins: shiffbot shiffbot-config shiffbot-site shiffbot-editor shiffbot-jsdom
+
+Google Creative Lab’s p5.js coding assistant put the entire rated answer in a Google Analytics POST with a saved UUID. In a separate test, when our mock model repeated an answer, ShiffBot copied the model input to a logging endpoint. We left the cookie notice open throughout.
+
+The manifest loads ShiffBot on =editor.p5js.org= and its canvas helper on =preview.p5js.org=. We ran 0.23.0 in a simulated editor with invented inputs, local storage and a substitute for =fetch=. We checked the public configuration separately. Its HTTP 200 response enabled chat with =models/gemini-3.8-flash=. We used no real account and intercepted all model, authentication, logging and analytics calls in memory. The tests show what the extension prepared. We did not test Chrome’s network enforcement, server acceptance or retention.
+
+* Before the first prompt
+On page load our receiver saw a configuration check. Opening the chat generated =dialog_toggle=. With the same storage on three different sketch URLs, all three events carried the same =client_id=. Even when our config stub returned an empty object, opening the unavailable view produced the event.
+
+In =content.js=, byte 110977 sets the fallback to disabled. Byte 111321 reads =/api/config=. Byte 177835 creates a UUID and a separate session record. The storage helper at 11247 uses =chrome.storage.local=. It keys the session by page URL and saves =clientId= across pages. The session expires after more than 30 minutes of inactivity (178034). The extension starts with the chat closed (188351).
+
+The notice mentions traffic analysis and links to Google’s [[https://policies.google.com/technologies/cookies?hl=en][cookie explanation]]. The button updates =cookiesAccepted= (535500–536130). That flag controls the notice (536993). We found no check of it in the Analytics sender and no separate analytics switch. The stored flag stayed false throughout.
+
+* Which text entered Analytics
+An ordinary message reported its length and whether it came from a suggestion. The answer event reported its length. Clicking the thumbs-up button added the answer itself. The vote handler at 451251 accepts the message passed at 474960. The sink at 178540–178651 serializes it. The following excerpts omit query parameters, timing and other fields.
+
+#+name: shiffbot-analytics
+#+begin_example
+POST https://www.google-analytics.com/mp/collect
+client_id = <matches chrome.storage.local.clientId>
+
+Event              Selected parameters
+dialog_toggle      expanded = true
+user_message       is_suggestion = false, length = 13
+bot_response       length = 10
+upvote             message = "BOT_MARKER"
+#+end_example
+
+The same handler includes the message on a downvote. Other branches attach a clicked chat link’s target (413829) and suggested video text (186401). We tested the upvote. We found no separate checks for competing assistants in these paths.
+
+* The editor markup matters
+At byte 13484 the extension joins the text of =.CodeMirror-selectedtext= elements. It reports a changed selection on chat submission (505103–505601). Selecting text alone produced no event in our test.
+
+The [[https://editor.p5js.org/][p5.js web editor]] bundle we downloaded used =cm-line=, =cm-selectionBackground= and =toolbar__play-sketch-button= (656854, 776689 and 1137635). We found neither the selection class nor the Play button class ShiffBot watches. We tried both sets of names on invented pages. Only the matching names produced a copy of the selection.
+
+#+name: shiffbot-selectors
+#+begin_example
+Fixture                 Play event    selection_change.params.selection
+Current class names     absent        field absent
+ShiffBot class names    play_clicked  "SELECTED_MARKER"
+
+Ca("selection_change",{selection:t})
+#+end_example
+
+With the current names we saw a =selection_change= event with no selection text. We did not establish that today’s editor passes selected code to Analytics.
+
+* When a reply repeats
+The chat input builder (179649 and 181659) includes conversation history and available editor context. We supplied separate markers for the prompt, console and code. The main model call included the prompt and console in both cases. Only the matching selectors supplied the code. The extension also made requests for classification and follow-up suggestions. Firebase anonymous authentication and all model responses were simulated.
+
+At byte 182419 ShiffBot compares the answer against the conversation. On a match it starts a log POST and asks the model again. We saw no such log on the first answer. When the second answer repeated the first, the log’s =request= matched the main call’s =contents= and its retry. The copy included both prompts, the prior answer and console text. We found no Analytics UUID in these request bodies.
+
+#+name: shiffbot-duplicates
+#+begin_example
+Host  api-prod-dot-gweb-p5js-palm-ext.ue.r.appspot.com
+POST  /api/log/model-duplicates
+request[0].parts[0].text   <prompt, history and editor context>
+response                   {}
+
+"model-duplicates",{request:g(kt),response:g(Ct)}
+#+end_example
+
+=kt= is shared. Each generation writes it at 111842, so the latest request can depend on timing. The background worker’s =chunks/fetchProxy-480a6a79.js= calls =fetch= at 705. This diagnostic copy and the separate analytics events have different destinations.
+
+* Disclosure and reproduction
+On 31 December 2026 the [[https://chromewebstore.google.com/detail/shiffbot/gidimklggleheemdcnlgifckhjjhgflh][Chrome Web Store listing]] named Google Creative Lab and said the developer “will not collect or use your data.” The [[https://shiffbot.withgoogle.com/][project FAQ]] describes local chat storage, site analytics and [[https://ai.google.dev/terms][Gemini API terms]] (site script 216347–216690). Neither disclosure describes the vote text or duplicate log. Google’s [[https://policies.google.com/privacy?hl=en-US][privacy policy]] covers identifiers and activity. Its [[https://cloud.google.com/terms/subprocessors][Cloud subprocessor list]] covers Google Cloud Platform services. We did not establish onward transfers.
+
+We verified both CRX3 signatures. The RSA public key’s hash yields the listed extension ID. Save the CRX as =build.crx= in a disposable directory alongside a copy of the [[file:../experiments/shiffbot.mjs][test]]. Verify the CRX hash below. Python’s ZIP reader skips the 6697-byte CRX header.
+
+=python3 -m zipfile -e build.crx shiffbot=
+
+=npm install --ignore-scripts --no-audit --no-fund jsdom@31.3.0=
+
+Disconnect networking and run with Node 24.
+
+=node --permission --allow-fs-read=. shiffbot.mjs=
+
+The test checks all three script hashes, wires the original content script to the bundled fetch proxy and simulates the browser APIs. It uses the pinned configuration values and suppresses random video suggestions. We read offsets in the original files before formatting.
