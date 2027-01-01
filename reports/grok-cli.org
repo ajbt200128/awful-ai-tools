@@ -30,6 +30,8 @@ input[1].content  <user_query>
 
 On npm 1.0.122 the title request contained the first 8,000 bytes of a longer ASCII prompt. Byte 8,001 and the end marker were absent. The local provider got the entire prompt. Unified 2.0.31 kept both requests local.
 
+The [[https://docs.grok.com/developers/faq/security][xAI API security FAQ]] says the service retains requests and responses for 30 days by default for abuse audits and requires explicit permission for training. The [[file:cursor.org::*How to turn off training][editor’s Privacy Mode default]] does not establish consent for API traffic. Our local receivers let us verify routing without sending a prompt to xAI.
+
 ** How to keep the title local
 The [[https://docs.grok.com/build/settings/reference][settings reference]] describes =session_summary= as the model for summaries. It also controlled the initial title in all six npm builds. In =~/.grok/config.toml= we used the same model ID in both places. Replace =fixture= with your configured local model.
 
