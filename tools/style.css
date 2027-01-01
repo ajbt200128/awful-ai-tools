@@ -42,6 +42,7 @@ h1::before { content: "* " / "" }
 h2::before { content: "** " / "" }
 h3::before { content: "*** " / "" }
 p { margin: 0 0 1em }
+.article img { display: block; max-width: 100%; border: 1px solid var(--rule); cursor: zoom-in }
 ul, ol { padding-left: 1.2em }
 li { margin: .65em 0 }
 code { font: inherit; color: #006441 }

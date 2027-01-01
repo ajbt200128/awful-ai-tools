@@ -194,6 +194,8 @@ class Links(HTMLParser):
             self.ids.add(fields["id"])
         if "href" in fields:
             self.links.add(fields["href"])
+        if tag == "img":
+            self.links.add(fields["src"])
 
 
 def check_site(folder):
@@ -261,7 +263,8 @@ def build(folder):
     require(reports.keys() == records.keys(), "PIN04 Reference every pinned release on a report page.")
     for source in SOURCES:
         shutil.copyfile(source, folder / source.name)
-        (folder / f"{source.name}.html").write_text(source_page(source, reports))
+        if source.suffix != ".png":
+            (folder / f"{source.name}.html").write_text(source_page(source, reports))
     shutil.copyfile("tools/style.css", folder / "style.css")
     check_site(folder)
 

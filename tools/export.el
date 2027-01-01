@@ -1,6 +1,7 @@
 ;;; export.el --- Static report export -*- lexical-binding: t; -*-
 ;;; Export trusted, tracked prose with bundled Org, without loading a user profile.
 (require 'ox-html)
+(require 'xml)
 (setq org-export-use-babel nil
       org-html-htmlize-output-type nil
       org-export-allow-bind-keywords nil
@@ -26,7 +27,10 @@
                          ((string-prefix-p "*" target)
                           (concat "#" (audit-heading-id (substring target 1))))
                          (t (concat "#L" target)))))
-      (format "<a href=\"%s.html%s\">%s</a>" page anchor (or desc name)))))
+      (if (string-match-p "\\`[a-z0-9-]+\\.png\\'" name)
+          (format "<a href=\"%s\"><img src=\"%s\" alt=\"%s\" loading=\"lazy\"></a>"
+                  name name (xml-escape-string (or desc name)))
+        (format "<a href=\"%s.html%s\">%s</a>" page anchor (or desc name))))))
 
 (defun audit-example (block contents info)
   (let ((name (org-element-property :name block)))
