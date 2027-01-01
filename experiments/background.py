@@ -31,11 +31,11 @@ ROUTES = {
 }
 
 
-def fixture(folder):
+def fixture(folder, hosts=ROUTES):
     def openssl(*args):
         subprocess.run(["/usr/bin/openssl", *args], cwd=folder, check=True, capture_output=True)
 
-    names = ",".join("DNS:" + host for host in ROUTES if host != "model")
+    names = ",".join("DNS:" + host for host in hosts if host != "model")
     (folder / "ext").write_text(f"basicConstraints=critical,CA:FALSE\nsubjectAltName={names}\n"
                                 "keyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n")
     request = ("req", "-newkey", "rsa:2048", "-nodes")

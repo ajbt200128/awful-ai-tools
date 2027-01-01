@@ -117,8 +117,14 @@ def listener(pin, home, results):
     return Receiver
 
 
-def run_client(code, root, env, args, port):
+def run_client(code, root, env, args, port, *, private_sockets=False):
     policy = (HERE / "loopback.sb").read_text().replace(":PORT", ":" + str(port))
+    if private_sockets:
+        policy += """
+(allow network-bind network-inbound (local unix-socket (subpath (param "ROOT"))))
+(allow network-outbound (remote unix-socket (subpath (param "ROOT"))))
+(deny process-exec (literal "/bin/ps") (literal "/usr/bin/pgrep") (literal "/usr/sbin/lsof") (literal "/usr/bin/top"))
+"""
     runner = ["/usr/bin/sandbox-exec", "-D", f"CODE={code}", "-D", f"ROOT={root}", "-p", policy]
     with subprocess.Popen(runner + args, cwd=root / "work", env=env, start_new_session=True,
                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as proc:
