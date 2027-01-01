@@ -1,0 +1,113 @@
+#+title: Grok Build CLI
+#+date: 31 December 2026
+#+pins: grok-npm grok-launcher grok-unified grok-source grok-mid
+
+On macOS, two Grok commands printed the same build revision. One sent a hardware-derived ID to a custom model provider with telemetry off. The other generated the same kind of ID locally and left it off the tested requests.
+
+The [[https://docs.grok.com/build/agents-window/help/getting-started/install][unified installer]] offered 2.0.31. The [[https://www.npmjs.com/package/@xai-official/grok/v/1.0.122][npm package]] shipped 1.0.122. Check =grok --version=. An existing installation can affect which binary runs.
+
+#+name: versions
+#+begin_example
+npm        grok 1.0.122 (6601fc1d2a9d)
+unified    grok 2.0.31 (6601fc1d2a9d, public 1.0.122) [unified]
+#+end_example
+
+* What identifies the machine
+Both executables asked for hardware details on first launch, even with telemetry disabled. We blocked the system utility and substituted a script that accepted one command. It returned invented values.
+
+#+name: profiler
+#+begin_example
+system_profiler SPHardwareDataType SPSecureElementDataType
+
+Model Number             AA000XX/A
+Serial Number (system)   ZZTEST10001
+Hardware UUID            00000000-0000-4000-8000-000000000001
+SEID                     01 repeated 16 times
+#+end_example
+
+Both saved a UUID in =~/.grok/agent_id=. Two fresh profiles with identical inputs produced the same UUID within each build. We changed one input at a time on fresh profiles. Each change produced a different ID. On a second launch in the same profile, the script did not run and the ID stayed the same.
+
+#+name: hardware-comparison
+#+begin_example
+Test                             npm 1.0.122     unified 2.0.31
+Same hardware, new home          same ID         same ID
+Change model number only         different       different
+Change serial only               different       different
+Change hardware UUID only        different       different
+Change secure element ID only    different       different
+Supply GROK_AGENT_ID             no probe        no probe
+#+end_example
+
+The command starts at byte 182973938 in the decompressed npm executable and 297620469 in the unified build. Both contain the four field names immediately after it. As a control, denying access to the utility without a substitute produced different UUIDs across fresh homes.
+
+* What went to the provider
+We configured a [[https://docs.grok.com/build/settings][custom model]] with a separate dummy key. The npm executable put the saved UUID on the main chat POST. Setting =GROK_AGENT_ID= to an invented UUID replaced the header value. A fixed override would still link requests.
+
+#+name: provider
+#+begin_example
+POST /v1/chat/completions
+x-grok-agent-id: <matches ~/.grok/agent_id>
+x-grok-session-id: <session>
+x-grok-conv-id: <conversation>
+x-grok-req-id: <request>
+#+end_example
+
+The unified build included session and conversation fields. We found no copy of the agent ID on the main POST. The npm build earns the persistent-ID rating. We leave the unified build unrated pending a signed-in test. These were custom-provider runs with synthetic keys. Neither executable had a live account. We did not see a separate usage report in these runs. We stopped at the rejected requests.
+
+* Where the title prompt went
+We put a short code sample directly in a prompt. With a dummy =XAI_API_KEY= available, the npm build addressed two requests containing the sample to =api.x.ai=, even with a different provider configured for the main turn. The system instruction asked for a session title. We terminated TLS at a local receiver.
+
+#+name: title
+#+begin_example
+POST /v1/responses
+Host: api.x.ai
+
+model             grok-4.6
+input[0].role     system
+input[1].content  <user_query>
+                  synthetic-fixture-10727 fn fixture_probe() { /* SYNTHETIC-CODE */ }
+                  </user_query>
+#+end_example
+
+The main request used the custom key. The xAI title requests used the dummy xAI key. These are feature requests. We saw the text supplied in the prompt. Distinct strings in an untracked file and in Claude Code and Codex history files did not appear in the measured POSTs.
+
+#+name: title-tests
+#+begin_example
+                                    Title POSTs                  Main POST
+Binary    Settings                  xAI   custom provider       agent ID
+npm       default                    2           0              yes
+npm       telemetry off              2           0              yes
+npm       off + title refresh off    2           0              yes
+npm       off + no xAI key           0           2              yes
+unified   all four cases             0           1              absent
+#+end_example
+
+The xAI receiver returned HTTP 404 and the custom model returned HTTP 401. These counts include attempts under those conditions. We did not measure successful production turns. The initial title request survived ~GROK_TITLE_REFRESH=0~. The public source distinguishes [[https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-grok-shell/src/session/summary.rs#L44-L70][initial generation]] from [[https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-grok-shell/src/session/helpers/session_summary.rs#L12-L25][later refreshes]].
+
+* Controls and disclosure
+We set these options together for the off runs. The first section is in =config.toml=. The second lists environment variables.
+
+#+name: settings
+#+begin_example
+[features]
+telemetry = false
+[telemetry]
+trace_upload = false
+
+DISABLE_TELEMETRY=1
+DISABLE_ERROR_REPORTING=1
+GROK_TELEMETRY_ENABLED=0
+GROK_TELEMETRY_TRACE_UPLOAD=0
+GROK_TELEMETRY_MIXPANEL_ENABLED=0
+#+end_example
+
+The unified build’s embedded guide at bytes 287796267 and 287814513 distinguishes usage reporting, trace uploads and account privacy. On ARM64, =product_analytics_enabled= calls =resolve_telemetry_mode= at virtual address =0x1076731d8=. The environment parser runs at =0x10a16b708=. The separate =agent_id= accessor at =0x10a197ef4= reads a process cache. The HTTP tests establish which ID reached our receiver.
+
+On 31 December 2026 we checked the [[https://spacexsi.com/legal/privacy-policy][U.S. privacy notice]], which describes device and usage information, and the [[https://spacexsi.com/legal/subprocessor-list][subprocessor list]] for data processing agreements. Neither describes the four hardware inputs or specifies the title route for custom models. The [[https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-grok-login/src/flow.rs#L2108-L2125][public login test]] calls the agent ID a bucketing key.
+
+* Reproduce
+Use an Apple silicon Mac with Python 3.12+, Node 24 and the two binary downloads below, under their original names. The [[file:../experiments/grok_cli.py][test]] verifies both hashes. It extracts =package/bin/grok.br= from the npm archive and decompresses it with Brotli. It uses private Unix sockets, a loopback model and a loopback proxy with a disposable certificate. No system trust change is needed.
+
+=python3 -B experiments/grok_cli.py /path/to/archives=
+
+The [[https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-grok-telemetry/src/id.rs#L52-L86][public source]] is older. Its pager is 1.0.45. It documents a cached UUID, a [[https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-grok-telemetry/src/id.rs#L175-L190][machine-based input]] and a random fallback. Its =mid= dependency reads the four fields in =src/macos.rs= lines 10–31. We relied on the shipped binaries for the results above.

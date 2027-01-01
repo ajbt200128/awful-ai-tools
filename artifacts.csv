@@ -29,3 +29,5 @@ Devin Desktop 3.18.13 Linux x64,423989632,8a15acfd0e92d156363262cac0df7b34354f57
 Grok Build unified 2.0.31 macOS arm64,359693392,f2bcda2e0fa5c9a0606d3e52f75ffe0956ee2c999265bbe5273b42c9e0cbf5c0,https://x.ai/cli/unified/agent-host-2.0.31-macos-aarch64,grok-unified,
 Grok Build npm 1.0.122 macOS arm64,58626759,be0ed80c504db62a0ea026c7541390fb5d25d0464907597973a88152ba7a03c3,https://registry.npmjs.org/@xai-official/grok-darwin-arm64/-/grok-darwin-arm64-1.0.122.tgz,grok-npm,
 Grok Build npm launcher 1.0.122,9284,7e2833e237b01453ac32ba5e856da157f883903a11c21319377c0e0326ab15f1,https://registry.npmjs.org/@xai-official/grok/-/grok-1.0.122.tgz,grok-launcher,
+Grok Build public source snapshot 1.0.45,17239479,c473efb5868aaeefe536548109f90f025393376637dd41821c1e9aa86837acb8,https://codeload.github.com/xai-org/grok-build/tar.gz/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8,grok-source,2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8
+mid 4.0.0 source,17431,625672364b1e9c02508daefc259ccdf07a7ecc55145769ef7938d3a815423261,https://static.crates.io/crates/mid/mid-4.0.0.crate,grok-mid,
