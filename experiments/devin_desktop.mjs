@@ -118,6 +118,11 @@ async function run(ext, workbench, storage, level, disabled, shortSerial, presen
           unary: async (service, method, signal, timeout, headers, request) => {
             assert.equal(service.typeName, 'exa.product_analytics_pb.ProductAnalyticsService');
             assert.equal(method.name, 'RecordAnalyticsEvent');
+            // Devin CLI uses the batch method on this same service.
+            const batch = service.methods.batchRecordAnalyticsEvents.I;
+            assert.equal(batch.fields.find(1).T, method.I);
+            assert.equal(method.I.fields.find(3).name, 'installation_id');
+            assert.equal(method.I.fields.find(12).name, 'device_fingerprint');
             received.push(method.I.fromBinary(request.toBinary()));
             return { message: new method.O() };
           },

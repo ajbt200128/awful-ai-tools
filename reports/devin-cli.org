@@ -36,7 +36,17 @@ An executable name was enough. We found no evidence in this event that Devin che
 The test directed =WINDSURF_API_SERVER_URL= to an HTTP receiver on loopback. In =bin/devin= the ARM64 instructions at 17099764 and 17099860 reference this variable and the fallback =https://server.codeium.com=. With the override unset, a separate proxy test saw a CONNECT for that host. TLS did not complete. We cannot confirm the production request body or delivery. The proxy also saw connection attempts to =unleash.codeium.com= and a Sentry ingestion host. Those attempts tell us nothing about forwarding the inventory.
 
 * Two values that survived a restart
-Field 3 matched =~/.local/share/devin/cli/installation_id= on every run. It changed with the fresh profile. Field 12 is opaque. It stayed the same across both profiles on the same sandboxed Mac. We have no comparison from a second computer.
+Field 3 matched =~/.local/share/devin/cli/installation_id= on every run. It changed with the fresh profile. Field 12 stayed the same across both profiles on the same sandboxed Mac. We have no comparison from a second computer.
+
+Cognition ships the [[file:devin-desktop.org::*What links the reports][protobuf definitions for this RPC in Devin Desktop]]. The service name and method match the CLI path. In =extensions/windsurf/dist/extension.js=, bytes 3101853 and 3104339 identify the batch and its repeated field 1. The [[file:../experiments/devin_desktop.mjs][schema test]] checks the nested message type and both field numbers. Field 12 is named =device_fingerprint=. That identifies the field’s purpose. The CLI could compute it differently.
+
+#+name: cross-client-schema
+#+begin_example
+BatchRecordAnalyticsEventsRequest
+  1   events[]   RecordAnalyticsEventRequest
+        3        installation_id
+       12        device_fingerprint
+#+end_example
 
 The executable also contains a device fingerprint routine. Code in the analytics client at 39694308 calls an initializer at 155808820. Its callback table at 236206344 points to 147244368 and 147243680. The latter loads =IOPlatformSerialNumber= at 147243712, calls the IOKit reader at 147243728 and passes the result to 147213788 at 147243784. The reader calls =IORegistryEntryCreateCFProperty= at 133830076. A missing serial can become an empty string.
 
