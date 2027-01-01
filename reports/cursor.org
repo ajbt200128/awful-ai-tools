@@ -9,7 +9,7 @@ We [[file:../changes.org][could not find the same reader in 3.37.9]] for Linux. 
 * The Data Sharing checkbox
 One setup screen in Grok Build 3.37.9 offers a single checkbox. To decline sharing, the screen directs users to Settings → Privacy. There is no decline button on the page.
 
-*The live editor hid this screen in both of our signed-out Mac tests.* We reproduced it in a third profile using the editor’s built-in fallback. We could not establish which new accounts see it.
+*The live editor hid this screen in both of our signed-out Mac tests.* We reproduced it in a third profile using the editor’s built-in fallback. We could not establish which new accounts see it. The [[file:cursor.org::*How to turn off training][training control]] is available separately in Settings.
 
 Continue stays disabled until the user checks “I'm fine with Grok Build learning from my code or I'll turn it off in Settings”. The notice says learning begins after one day of use. It lists prompts, the codebase, edit history and other usage data. It does not mention attached images.
 
@@ -18,6 +18,16 @@ Continue stays disabled until the user checks “I'm fine with Grok Build learni
 Checking the box enables Continue. We cleared it and quit without submitting.
 
 [[file:../screenshots/grok-build-checked.png][Grok Build Data Sharing with the checkbox selected and Continue enabled]]
+
+** What counts as “accept”
+In an [[file:../experiments/cursor_privacy.mjs][offline test]], checking the box immediately gave our mock analytics client an event labeled =accept=. We had not clicked Continue. Clearing the box disabled Continue again and produced no second event from this handler. We did not observe delivery or a change to an account’s training preference.
+
+#+name: sharing-checkbox-code
+#+begin_example
+32878022  addEventListener("change",I=>s(I.target.checked))
+32875002  d&&i?.trackEvent("onboarding.data_sharing.choice_made",{choice:"accept",variant:"new"})
+32878359  get disabled(){return!n()},children:"Continue"
+#+end_example
 
 ** Which setting controls the screen
 On 1 January 2027, both fresh profiles saved these values in =User/globalStorage/state.vscdb=. The number 2 selects the checkbox layout. The editor reads =mode= to decide whether to show it. Neither setting records an account’s training preference.
@@ -32,9 +42,40 @@ workbench.experiments.statsigBootstrap
 
 For the screenshots we copied only the first cache entry into an empty profile, pointed the app at an unavailable local proxy and opened the signed editor with =--classic=. Without a fresh experiment response the editor used its built-in visibility setting, =on=. We used ⌘] twice to advance through setup and enlarged the window. The screenshots omit display metadata.
 
-In =out/vs/workbench/workbench.desktop.main.js= the editor reads =privacy_mode_acknowledgement_onboarding.mode= at byte 32946644. See 5760362 for the fallback, 32944183 for visibility, 32955023 for layout selection and 32873468–32878480 for the checkbox and button. The Mac and Linux bundles have the same SHA-256 for this file.
+The editor reads =mode= from =privacy_mode_acknowledgement_onboarding=. The cached configuration uses the numeric key =310569189= for that name. We found no reference to =web_mode= in the workbench file. Its value alone cannot tell us what a user sees during web signup.
 
-[[https://cursor.com/terms-of-service][Section 1.3 of the terms]] requires explicit agreement for training. The [[https://cursor.com/data-use][data use notice]] describes training when a user turns off Privacy Mode. We did not test what happens to an account after the first day.
+All JavaScript excerpts in this section give zero-based byte offsets in =out/vs/workbench/workbench.desktop.main.js=. This file is identical in the pinned Mac and Linux builds of 3.37.9.
+
+#+name: sharing-screen-code
+#+begin_example
+ 5760362  privacy_mode_acknowledgement_onboarding:{fallbackValues:{mode:"on"}}
+32946639  W8t("privacy_mode_acknowledgement_onboarding","mode")
+32944312  case"data-sharing":return i==="off"?!1:i==="on_logged_in"?t:!0;
+32955086  return s===2?"new":s===3?"new2":"legacy"
+#+end_example
+
+** How to turn off training
+[[https://cursor.com/security][Cursor makes Privacy Mode available to everyone]], including free and Pro users. [[https://docs.grok.com/build/agents-window/help/security-and-privacy/privacy][Teams start with it on]]. Administrators can enforce it. New members inherit the team’s setting.
+
+In the signed-in editor, open Grok Build Settings with =Cmd+Shift+J= on Mac or =Ctrl+Shift+J= on Windows and Linux. Under *General → Privacy*, choose *Privacy Mode*. The settings search also recognizes “training”. The editor hides the selector for Enterprise members and directs them to their team administrator.
+
+The menu maps Privacy Mode to =NO_TRAINING=. It allows storage for features such as Background Agent. *Privacy Mode (Legacy) already excludes training.* It maps to =NO_STORAGE= and only appears for accounts that still have it. The editor warns that switching away is irreversible.
+
+#+name: training-setting-code
+#+begin_example
+30099375  value:"NO_TRAINING",label:"Privacy Mode"
+30102096  case"NO_TRAINING":L(Ho.NO_TRAINING);break;
+ 3598885  no:2,name:"PRIVACY_MODE_NO_TRAINING",localName:"NO_TRAINING"
+30098748  await t.updateUserPrivacyMode({privacyMode:U,requestId:G})
+31110817  setUserPrivacyMode(new o1i({privacyMode:q}),{headers:Fc(X??ai())})
+31110891  await this.fetchUserPrivacyMode({requestId:X})
+#+end_example
+
+See bytes 30111066–30112242 for the sign-in check and General panel, 30096547 and 30101953 for the Enterprise check, and 30098521 and 30099512 for the legacy warning and menu.
+
+The [[file:../experiments/cursor_privacy.mjs][offline test]] passed the menu’s selection to the account method. Our mock received =2= followed by a request to refresh the setting. We did not change a live account or verify its setting after the first day. To repeat both tests with Node 24 or later, run =node experiments/cursor_privacy.mjs /path/to/workbench.desktop.main.js=.
+
+[[https://cursor.com/terms-of-service][Section 1.3 of the terms]] requires explicit agreement for training. [[https://cursor.com/privacy][Section 2 of the privacy policy]] also lists exceptions for security review and material users explicitly report. The [[https://cursor.com/data-use][data use notice]] says that with Privacy Mode enabled, providers can still check prompts for abuse and retain flagged material for investigation. Turning off training does not keep prompts on the device.
 
 * Which coding tools are installed
 In Linux 3.37.9, Cursor looks for five commands and one application at the =Eventually= startup phase. Each match produced a distinct event at our substitute for =AnalyticsService.Batch=. The event name alone identifies the tool.
