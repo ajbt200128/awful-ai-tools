@@ -1,0 +1,94 @@
+#+title: Cognition Devin CLI
+#+date: 31 December 2026
+#+pins: devin-cli
+
+Devin CLI 3000.18.13 sent the names of other coding tools to a local stand-in for its analytics service before sign-in. We asked it to list skills. It reported all 33 names in its detector table when we put matching scripts on the executable search path. No prompt, API key or model call was involved.
+
+* The inventory before sign-in
+The [[file:../experiments/devin_cli.py][offline test]] put a tiny shell script under each name in a disposable directory. None of the scripts ran. An unrelated executable in the same directory stayed out of the list. Here are selected fields from the HTTP POST, decoded from protobuf. We wrapped the comma-separated list.
+
+#+name: agent-inventory
+#+begin_example
+POST /exa.product_analytics_pb.ProductAnalyticsService/BatchRecordAnalyticsEvents
+1.1   CODING_AGENTS_DETECTED
+1.3   <profile installation UUID>
+1.9   count = "33"
+      agents = "aider,amp,auggie,claude,claude-code-skill,cline,cn,codebuff,
+                codex,copilot,crush,cursor-agent,devin,droid,gemini,goose,
+                gptme,grok,interpreter,junie,kimi,openclaw,opencode,openhands,
+                pdx,pi,plandex,q,qwen,roo,sweagent,trae-cli,vibe"
+      os_arch, os_name, os_version, terminal_type
+1.12  <128 lowercase hexadecimal characters>
+#+end_example
+
+We disabled external configuration imports and OpenTelemetry, then ran the command again in the same profile. The Codex skill disappeared from the listing. The inventory still included Codex. In a fresh profile we left the skill in place and removed the 33 executables. Devin listed the skill and reported zero matches.
+
+#+name: inventory-comparison
+#+begin_example
+Profile   Imports   Matching executables   Codex skill shown   Reported count
+A         default                     33   yes                             33
+A         off                         33   no                              33
+B         default                      0   yes                              0
+#+end_example
+
+An executable name was enough. We found no evidence in this event that Devin checked whether anyone used the tools. Short names such as =q= and =pi= could also belong to unrelated programs.
+
+The test directed =WINDSURF_API_SERVER_URL= to an HTTP receiver on loopback. In =bin/devin= the ARM64 instructions at 17099764 and 17099860 reference this variable and the fallback =https://server.codeium.com=. With the override unset, a separate proxy test saw a CONNECT for that host. TLS did not complete. We cannot confirm the production request body or delivery. The proxy also saw connection attempts to =unleash.codeium.com= and a Sentry ingestion host. Those attempts tell us nothing about forwarding the inventory.
+
+* Two values that survived a restart
+Field 3 matched =~/.local/share/devin/cli/installation_id= on every run. It changed with the fresh profile. Field 12 is opaque. It stayed the same across both profiles on the same sandboxed Mac. We have no comparison from a second computer.
+
+The executable also contains a device fingerprint routine. Code in the analytics client at 39694308 calls an initializer at 155808820. Its callback table at 236206344 points to 147244368 and 147243680. The latter loads =IOPlatformSerialNumber= at 147243712, calls the IOKit reader at 147243728 and passes the result to 147213788 at 147243784. The reader calls =IORegistryEntryCreateCFProperty= at 133830076. A missing serial can become an empty string.
+
+#+name: fingerprint-inputs
+#+begin_example
+Code reference   String offset   Key
+147214316            166222416   macs
+147214336            166221740   serial
+147214368            156209224   username
+#+end_example
+
+The builder joins a list with commas and prepares these three entries. We have not tied the result to field 12 or verified which hardware values were available in the sandbox. We found no separate serial number, username or MAC address field in the decoded event.
+
+* Detecting tools and listing processes
+In =bin/devin= the startup code calls the detector launcher at 87063664. The launcher loads a table at 20732008 and sets its length to 33 at 20732016. The table starts at 232407800. Each 16-byte row holds a pointer and a length. Subtract =0x100000000= from the pointer to get the string’s file offset.
+
+The detector worker references the text =coding-agent detector found= at 19462392. It calls the event builder at 19463440. The following instructions reference the event name and the two inventory fields.
+
+#+name: detector-references
+#+begin_example
+17103112   156449029   CODING_AGENTS_DETECTED
+17104120   156449115   count
+17104196   156449121   agents
+#+end_example
+
+There is also code to list system processes. A call at 20723816 in log maintenance reaches a routine at 133824312 with calls to =proc_listallpids= at 133824368, 133824388 and 133824432. The caller references =.log-maintenance.lock= at 20720164 and compressed logs at 20728056. Calls at 84190972 and 84191000 also reach that routine through helpers while handling a session lock. We found no process list or command lines in the inventory. We did not observe those OS calls at runtime.
+
+* Imports and source text
+With synthetic files and default settings, =rules list= showed the global and project =CLAUDE.md= and a Cursor rule. =mcp list= showed entries from =~/.claude.json=, =.mcp.json= and =.cursor/mcp.json=. The import switches removed these entries. The [[https://docs.devin.ai/cli/reference/configuration/read-config-from][import documentation]] also covers automatic Claude Code hooks. We did not run those hooks or inspect a model request. See =share/devin/docs/reference/configuration/read-config-from.mdx= lines 22–27, 45–64 and 80–87.
+
+The [[https://docs.devin.ai/cli/reference/otel][OpenTelemetry exporter]] requires a configured collector. Its documented defaults then include prompt and response text and tool arguments, which can include code. The content switches are =disable_user_prompt_logging= and =disable_tool_logging=. See =share/devin/docs/reference/otel.mdx= lines 8 and 101–119. We did not enable a collector. The inventory went to the product analytics endpoint.
+
+* Cloud setup before confirmation
+The separate =devin cloud setup= command can import other assistants’ settings and memory. Cognition’s [[https://docs.devin.ai/work-with-devin/cloud-setup][setup guide]] says the preliminary comparison sends names and that users choose which contents to send. The CLI’s cancellation notice also mentions fingerprints of memory files. It warns that checks may already have sent those fingerprints, file names, secret names, the repository name and plugin IDs to Devin Cloud.
+
+See =bin/devin= at 157376123 and 157384480. Text at 163272744 identifies this project’s memory folder under =~/.claude/projects=. We did not run cloud setup. These strings do not establish that secret values or memory contents went into the preliminary request.
+
+* Controls and scope
+We used the [[https://docs.devin.ai/cli/index][public macOS arm64 release]] without an account on 31 December 2026. In the second run we set =otel.enabled= to false and set every following key under =read_config_from= to false in =~/.config/devin/config.json=.
+
+#+name: disabled-imports
+#+begin_example
+agents_standard cursor windsurf claude copilot codex kiro opencode zed cloud
+#+end_example
+
+We also tried =DO_NOT_TRACK=1=, =DISABLE_TELEMETRY=1= and =OTEL_SDK_DISABLED=true= together in that run. We found no documentation promising that any of these switches stops product analytics. Cognition’s [[https://docs.devin.ai/cli/enterprise/controls][enterprise controls]] say hybrid deployments do not report analytics. Account and deployment controls remain untested. The invasive-default rating covers the inventory before sign-in.
+
+We checked the documentation and [[https://cognition.com/legal/privacy-policy][U.S. privacy policy]] on 31 December 2026. The policy describes automatic collection of device and interaction data. [[https://cognition.com/legal/data-processing-statement][Cognition’s data processing agreement, Appendix C]] lists Hex, Sentry and Datadog for system logs. It does not specify the recipients of this CLI event.
+
+* Reproduce
+Run on a disposable Apple silicon Mac with Python 3.12+ and the original archive. The script verifies the digest, supplies an isolated home and allows outbound TCP only to the local receiver. The CLI can write logs in the temporary profile until cleanup.
+
+=python3 -B experiments/devin_cli.py /path/to/archives=
+
+The command is =devin --process-model in-process skills list=. Repeating the comparison with plain =devin skills list= gave the same results. We supplied 500 additional shared skills to keep the command open while the background detector ran. In shorter trials the CLI sometimes exited before the receiver saw an event. The script requires one complete inventory per run. It prints counts and comparisons only.
