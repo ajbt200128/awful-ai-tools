@@ -142,6 +142,51 @@ extensions/cursor-always-local/dist/main.js
 
 =node experiments/cursor_edit_history.mjs /path/to/workbench.desktop.main.js /path/to/extensions/cursor-always-local/dist/main.js=
 
+* Inside the browser tab
+Cursor 3.37.9 for Linux ships its own [[https://cursor.com/changelog/2-0][browser pane]]. We found the browser integration inside the editor. We could not verify a separate first-party Chrome Web Store package.
+
+For one browser action, the mock edit-history service got the URL, title and page outline in addition to the tool name. We tested the shipped policy check, redaction worker and sender in isolation. Our mock service decoded the binary =CppAppend= request. We supplied a page outline with two ordinary text fields. The agent typed in Notes. Draft already contained a line of code.
+
+#+name: browser-append
+#+begin_example
+sessionEvents[0].event.browserEvent.toolAction    (decoded, shortened)
+toolName          browser_type
+postUrl           https://example.invalid/notes?draft=45#section
+postTitle         Quarterly plan
+argsJson          {"ref":"e4","text":"<|SECRET_TEXT_OMITTED|>"}
+postSnapshotYaml
+  - heading 1 "Project Maple review"
+  - textbox "Notes" [ref=e4] value="<|SECRET_TEXT_OMITTED|>"
+  - textbox "Draft" [ref=e5] value="const sample = 42"
+#+end_example
+
+The redactor masked the argument and the corresponding field. The other field survived. The outline builder skips password values. We supplied the outline directly, using the format in that builder. We did not visit a real form.
+
+The batch required a known policy with Privacy Mode off, =browser_cpp_telemetry= enabled, a backend and a positive =CppEditHistoryStatus=. Turning on Privacy Mode before the action or before flushing stopped the append. An account change dropped the queued event. We simulated the switches and forced a quit flush. We do not know which accounts qualify.
+
+Cursor’s [[https://cursor.com/privacy][privacy policy]] covers browsing history. Its [[https://cursor.com/data-use][data-use notice]] covers editor actions and code with Privacy Mode off. The prefilled value reached a separate edit-history request in our test.
+
+#+name: browser-offsets
+#+begin_example
+resources/app/molten/dist/                          byte offsets
+electron-main/browser-views.cjs   244850  cache title, URL and outline
+                                  291722  return outline with the tool call
+                                  502627  format fields and skip passwords
+engine/engine.cjs                5232287  request browser telemetry
+                                 5234210  check policy and register sender
+                                 8657404  feature gate and quit flush
+engine/secret-redaction-worker.cjs 16103  mask arguments
+                                   19063  assemble redacted event fields
+engine/browser-telemetry-loader.cjs 70589  track edited fields and queue
+                                    71649  status check, append at 71713
+#+end_example
+
+The editor also ships =extensions/cursor-browser-automation/dist/extension.js=. After a tool call it passes arguments and available page details to =cursor.internal.recordBrowserTelemEvent= (213979 and 215529). The handler in =extensions/cursor-always-local/dist/main.js= redacts the fields and records a browser event (1081230). We tested the Molten sender above. We did not replay this second path.
+
+Run the [[file:../experiments/cursor_browser.mjs][offline test]] with Node 24. It checks the three engine file hashes before evaluating the code.
+
+=node --permission --allow-fs-read=/path/to/engine experiments/cursor_browser.mjs /path/to/engine=
+
 * Other tools’ histories
 We checked [[https://forum.cursor.com/t/cursor-3-24-9-reads-claude-and-codex-history-files-every-hour-and-queues-ex-hs2-analytics-events-where-is-this-disclosed-and-how-is-it-turned-off/174299][a report on Cursor’s forum]] against the macOS and Linux packages for 3.24.9. Their =out/vs/workbench/workbench.desktop.main.js= files are identical. The job is still in 3.36.19. We tested that version’s Linux bundle, which also [[file:../desktop-review.md::42][matches the Windows workbench]].
 

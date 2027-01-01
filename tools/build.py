@@ -30,6 +30,7 @@ SOURCES = [Path(p) for p in ("artifacts.csv", "traffic.csv", "requests.csv", "ba
                              "experiments/devin_cli.py",
                              "experiments/devin_desktop.mjs",
                              "experiments/grok_desktop.mjs", "experiments/grok_cli.py",
+                             "experiments/cursor_browser.mjs",
                              "experiments/cursor_history.mjs", "experiments/cursor_process.mjs")]
 NAV = {"index": "Index", "blog": "Blog", "metadata": "Metadata", "access": "Local access", "trust": "Trust", "methods": "Methods",
        "requests.csv": "Requests", "changes": "Changes", "contributing": "Contribute"}

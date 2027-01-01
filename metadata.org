@@ -59,6 +59,9 @@ Codex and Claude Code kept a stable ID on prompts after their background reports
 | Terminal size ranges | · | · | · | · | · | · | · | · | · | · | · | ◇† | · | · | · | · |
 | Skip permissions flag | · | · | · | · | · | · | · | · | · | · | · | ◇† | · | · | · | · |
 | Provider and key-set flag | · | · | · | · | · | · | · | · | · | · | · | ◇† | · | · | · | · |
+| *Browser activity* |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Page outline and form values | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · | · |
+| Page URL and title in edit history | · | · | · | ◇↓† | · | · | · | · | · | · | · | · | · | · | · | · |
 | *Process reports* | | | | | | | | | | | | | | | | |
 | PID, parent PID and session ID | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · |
 | Owner agent and request IDs | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · |

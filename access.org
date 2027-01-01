@@ -28,6 +28,8 @@ Two researchers [[file:reports/codex.org::*The separate desktop upload][reported
 | [[file:reports/vscode.org::*Git diffs in Copilot telemetry][VS Code + Copilot]] | An existing edit and the complete text of an untracked file at chat start. An excluded file’s relative path remained. | Eligible repository, usage reporting on and a token with ~restricted_telemetry=true~. We do not know which accounts qualify. |
 | [[file:reports/cursor.org::*Source text in edit history][Cursor IDE 3.37.9]] | An open file, a terminal command and its output, including our test patch. The tracker did not run Git. | Privacy Mode and Private Inference off, server flag on. |
 
+[[file:reports/cursor.org::*Inside the browser tab][Cursor’s browser tool]] also kept a prefilled line of code from a second text field in an edit-history request. Privacy Mode stopped the append.
+
 [[file:reports/grok-cli.org::*Where the title prompt went][Grok’s npm CLI]] put code from our prompt into a separate title request addressed to xAI. The main provider was local. That test concerns text we typed.
 
 [[file:reports/codex.org::*What the CLI does with a diff][Codex CLI’s line-count event]] has an empty fingerprints array. In [[file:reports/copilot-cli.org::*A lead in the native binary][Copilot CLI]] we found strings about diff snapshots. We have no payload for that path.
