@@ -35,6 +35,22 @@ The tab picker can return titles, URLs and last access times (786365 and 856247)
 
 For a PDF tab, =chunks/js-kernel-host-n_MIl2mM.js= at 1357233 calls the capture helper when available. The worker requests a [[https://help.openai.com/en/articles/20001052-using-library-to-manage-files-in-chatgpt][Library]] upload with =store_in_library= set to true (555596) and indexing for retrieval (557428). The turn-end handler attempts deletion (725810 and 557708). We did not test upload or deletion.
 
+* Which downloads count
+OpenAI [[https://learn.chatgpt.com/docs/chrome-extension][documents download management]]. The worker listens to Chrome’s [[https://developer.chrome.com/docs/extensions/reference/api/downloads#event-onCreated][download creation event]] at byte 887855. The listener checks whether /any/ control session is running or has a pending request (757295, 816661). It does not check whether the agent initiated that download.
+
+We passed the handler an invented download without a tab ID or an owner. With control idle, nothing reached the mock notification handler. A running session and a pending request each produced the same fields.
+
+#+name: download-notification
+#+begin_example
+onDownloadChange
+  id        "7"
+  filename  "draft.pdf"
+  url       "https://example.invalid/report?draft=45"
+  status    "started"
+#+end_example
+
+This is a browser-control notification (819550, 887786, 23129). We saw no file bytes or toolbar analytics in that message. We did not test which native clients received it or what they did with it.
+
 * Reproduce
 
 We verified the CRX3 signatures and matched the signing key IDs to both store listings. Check the pinned hashes before extracting each archive. The ZIP starts at byte 12 plus the little-endian unsigned 32-bit length at byte 8. Offsets above count bytes from zero in the original extracted files, before formatting. We used Prettier 3.6.2 to follow the bundled JavaScript.

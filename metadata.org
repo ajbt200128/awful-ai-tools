@@ -71,6 +71,7 @@ Codex and Claude Code kept a stable ID on prompts after their background reports
 | Rated answer in Analytics | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇† |
 | Repeated reply log with prompt | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇† |
 | Selection text in Analytics | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇† |
+| Download filename and URL to controller | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | ◇† | · | · | · |
 | *Process reports* | | | | | | | | | | | | | | | | |  |  |  |  |
 | PID, parent PID and session ID | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | Owner agent and request IDs | · | · | · | ◇◆† | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
