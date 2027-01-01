@@ -1,0 +1,21 @@
+#+title: ChatGPT search
+#+date: 31 December 2026
+#+pins: chatgpt-search
+
+OpenAI’s [[https://chromewebstore.google.com/detail/chatgpt-search/ejcfepkfckglbgocfkanmcdngdijcgld][ChatGPT search 1.11]] replaces the browser’s default search engine. We found no separate analytics request in its code. The [[file:chatgpt-chrome.org][ChatGPT browser agent]] ships separately.
+
+
+The search manifest puts submitted terms in the URL at byte 566. Its only JavaScript file, =content_script.js=, sets an installation marker on ChatGPT pages.
+
+#+name: search
+#+begin_example
+https://chatgpt.com/?q={searchTerms}&hints=search&ref=ext
+document.documentElement.dataset.searchExtension = "1";
+#+end_example
+
+There is no background worker, suggestion URL or per-install ID in this package. The [[https://help.openai.com/en/articles/9237897-searching-the-web-with-chatgpt][documented Google shortcut]] starts with =!g=. The extension has no local branch for it. Terms still go into the ChatGPT URL first.
+
+* Scope
+The marker tells ChatGPT page scripts the extension is installed. The URL parameter is the same across installations. The [[https://openai.com/policies/privacy-policy/][privacy policy]] covers searches and account data. The rating covers the extension code. We did not measure the destination page, cookies or server logs.
+
+We checked the CRX3 signatures and signing key ID against the store listing. Open the pinned package as ZIP and inspect =manifest.json= and =content_script.js=. The marker runs at document start on matching ChatGPT pages.

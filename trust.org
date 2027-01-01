@@ -3,7 +3,7 @@
 
 Anthropic lists Sift for fraud detection. [[https://sift.com/legal-and-compliance/service-privacy-notice/][Sift lists page titles and URLs]] among the data it collects. A cached Claude Desktop image request contains both, alongside a user ID and a separate cookie ID.
 
-We compared vendor disclosures with 16 client reports. Subprocessor lists name companies hired to handle data. Some cover only business contracts. Presence or absence on a list cannot establish where a particular field went.
+We compared vendor disclosures with the client reports. Subprocessor lists name companies hired to handle data. Some cover only business contracts. Presence or absence on a list cannot establish where a particular field went.
 
 | Vendor | What the vendor discloses | What we could verify |
 |--------+---------------------------+----------------------|
@@ -17,6 +17,12 @@ We compared vendor disclosures with 16 client reports. Subprocessor lists name c
 | [[https://www.microsoft.com/en-us/trust-center/privacy/data-access][Microsoft]] | The trust center covers business cloud services. [[https://code.visualstudio.com/docs/configure/telemetry#_extensions-and-telemetry][VS Code]] warns extensions may send their own usage data. | [[file:reports/vscode.org::*A daily profile of other coding assistants][VS Code’s daily profile]] scored other AI tools. The [[file:reports/vscode.org][Copilot library]] sent two synthetic device IDs to a local chat endpoint. We have no signed-in editor capture with reporting off. |
 | [[https://trust.opencode.ai/][Anomaly]] | OpenCode’s trust center lists infrastructure and workplace services. Its [[https://opencode.ai/legal/privacy-policy][privacy policy]] describes analytics on opencode.ai. | [[file:reports/opencode.org][OpenCode CLI]] added a hash of the Git origin or a root commit ID to prompts on its own provider routes. We tested local receivers. The OpenAI route omitted the project header. |
 | [[https://pi.dev/privacy][Earendil]] | Pi’s privacy notice describes basic analytics on update and model catalog checks. The [[https://docs.earendil.com/pi/latest/settings][usage preference]] defaults to off. We found no separate public subprocessor list. | [[file:reports/pi.org][Pi’s request builders]] included the provider in the catalog path and the OS, runtime and CPU architecture in the User-Agent. Neither mock request included a tracking ID. |
+
+* Browser extensions
+| Client | Disclosure | Evidence |
+|--------+------------+----------|
+| [[file:reports/chatgpt-chrome.org][ChatGPT for Chrome]] | OpenAI’s [[https://openai.com/policies/privacy-policy/][policy]] covers identifiers and usage. | The worker addressed pin reports to =ab.chatgpt.com=. It used a separate ID for status updates on ChatGPT pages. |
+| [[file:reports/chatgpt-search.org][ChatGPT search]] | OpenAI [[https://help.openai.com/en/articles/9237897-searching-the-web-with-chatgpt][describes search routing]]. | The manifest puts the query in the ChatGPT URL. The page marker is the same for every install. |
 
 * How to read a destination
 Most HTTP tests used local receivers. A request addressed to a vendor shows the intended destination. A DNS alias can identify the service behind a hostname. We cannot see how a service forwards data internally. [[file:methods.org][Test methods]] · [[file:metadata.org][Compare fields]].

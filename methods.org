@@ -3,6 +3,11 @@
 
 U.S. scope. The test machine used U.S. English and Eastern time. The prompt CSV covers local receivers with dummy keys. We separately tested a signed-in [[file:reports/cursor-cli.org][Cursor CLI]] turn against the service. We did not test server-side policies.
 
+* Browser extensions
+We matched the CRX3 signing keys to Chrome Web Store IDs and checked the package signatures. Store and updater versions can differ. Match the SHA-256 in the [[file:artifacts.csv][ledger]] before testing. Updater links can return newer releases. Offsets count bytes from zero in the unformatted ZIP members.
+
+We ran selected JavaScript with simulated Chrome APIs. An in-memory receiver shows the request a script built. Browser permissions, server acceptance and account settings can affect what actually leaves a profile.
+
 * Ratings
 We rate the version and route shown. We checked U.S. privacy notices and product documentation on 29 December 2026 and compared [[file:trust.org][vendor disclosures]] with the client evidence on 31 December. A request shows what the client sent. The recipient’s use of that information is a separate question.
 
@@ -12,7 +17,7 @@ We rate the version and route shown. We checked U.S. privacy notices and product
 
 🟢 *Little or no tracking by default.* The model request and background checks showed minimal tracking on the tested route.
 
-*Pending* means a missing test could change the rating. We lack signed-in Grok CLI traffic for the unified build and a live Agents Window rollout check. Cursor CLI lacks a signed-in comparison with Privacy Mode on. For Antigravity CLI we need the account switch and the contents of the requests.
+*Pending* means a missing test could change the rating. The Chrome tests did not establish the effect of a live account opt-out. We lack signed-in Grok CLI traffic for the unified build and a live Agents Window rollout check. Cursor CLI lacks a signed-in comparison with Privacy Mode on. For Antigravity CLI we need the account switch and the contents of the requests.
 
 The VS Code + Copilot rating covers the chat API library. We tested the editor switch and the HTTP transport separately. Antigravity IDE’s rating rests on the serialized upload with synthetic account settings. Cursor IDE’s conditional rating covers 3.36.19, including the Windows probe and the history reader. Remote settings can prevent collection. On Linux 3.37.9 we [[file:changes.org::*No matching job in 3.37.9][rechecked the history reader and process monitor]] and tested [[file:reports/cursor.org::*Which coding tools are installed][tool detection]], terminal activity and edit history. Claude Desktop’s rating applies to enrolled users on the older build only.
 

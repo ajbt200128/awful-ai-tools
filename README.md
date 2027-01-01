@@ -1,8 +1,9 @@
 # Awful AI Tools
 
-What coding agents send by default and what they still send after you opt out. The [U.S. survey](https://awfulaitools.com/) has 16 client reports, with pinned releases, request excerpts and offline tests.
+What coding agents send by default and what they still send after you opt out. The [U.S. survey](https://awfulaitools.com/) covers coding tools and browser extensions, with pinned releases, request excerpts and offline tests.
 
 - [Read the post](https://awfulaitools.com/blog)
+- [Check browser extensions](https://awfulaitools.com/#browser-extensions)
 - [Compare fields by client](https://awfulaitools.com/metadata)
 - [See which apps read other tools’ files and processes](https://awfulaitools.com/access)
 

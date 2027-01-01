@@ -6,7 +6,7 @@ With analytics off, Codex sent its installation ID three times in one request. C
 
 [[file:blog.org][Most frontier labs are tracking you, and you cannot stop them]] · Austin Theriault
 
-[[file:metadata.org][Compare fields by client]] · [[file:access.org][Other coding tools]] · [[file:access.org::*Source code in a separate request][Source code in telemetry]] · [[file:trust.org][Who gets the data?]]
+[[file:metadata.org][Compare fields by client]] · [[file:index.org::*Browser extensions][Browser extensions]] · [[file:access.org][Other coding tools]] · [[file:access.org::*Source code in a separate request][Source code in telemetry]] · [[file:trust.org][Who gets the data?]]
 
 *Network MAC addresses.* [[file:reports/cursor.org][Cursor IDE]], [[file:reports/antigravity.org][Antigravity IDE]] and [[file:reports/vscode.org][VS Code + Copilot]] put the same SHA-256 hash of a test MAC address in outgoing fields. We found no raw address in those fields. We checked two builders in memory and one chat library over loopback. [[file:reports/devin-desktop.org::*What links the reports][Devin Desktop]] can mix MAC addresses with a short serial and the username in a different hash. [[file:metadata.org][Compare the paths]].
 
@@ -33,6 +33,14 @@ With analytics off, Codex sent its installation ID three times in one request. C
 | [[file:reports/grok-desktop.org][Grok Agents Window]] | — Pending | The import offer can read Codex titles across projects. We saw no titles in the impression event. | Optional Enterprise Blame kept prompt and edit text under simulated No Storage. Private Inference stopped it. |
 | [[file:reports/cursor-cli.org][Cursor CLI]] | — Pending | A signed-in prompt with =x-ghost-mode: false= produced three event batches and three log uploads. | An isolated test kept shell metadata with the privacy flag on. Live comparison pending. |
 | [[file:reports/antigravity-cli.org][Antigravity CLI]] | — Pending | Startup code records shell and SSH status. Print mode records whether permission checks were skipped. | The environment variable we tested left connection attempts to Google unchanged. Account switch untested. |
+
+* Browser extensions
+We unpacked the signed Chrome releases. The tests used synthetic profiles and local receivers. [[file:reports/cursor.org::*Inside the browser tab][Cursor’s built-in browser]] kept a prefilled field in a simulated edit-history upload. Privacy Mode stopped it.
+
+| Extension | Rating | What we found | Controls |
+|-----------+--------+---------------+----------|
+| [[file:reports/chatgpt-chrome.org][ChatGPT for Chrome]] | — Pending | Toolbar pin reports used the same UUID signed out and signed in. Sign-in added user ID and email. | No extension switch found. Account controls untested. |
+| [[file:reports/chatgpt-search.org][ChatGPT search]] | 🟢 Code | Search terms go to ChatGPT. The page gets a common installation marker. | No per-install ID or event sender in the extension. |
 
 *Separate evidence.* A [[file:reports/claude-desktop.org][Claude Desktop cache entry]] contains a chat title in a Sift image URL. The account settings and region are unknown. We excluded it from the ratings.
 

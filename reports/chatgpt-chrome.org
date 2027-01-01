@@ -1,0 +1,44 @@
+#+title: ChatGPT for Chrome
+#+date: 31 December 2026
+#+pins: chatgpt-chrome
+
+[[https://chromewebstore.google.com/detail/chatgpt/hehggadaopoacecdllhhajmbjkdcmajg][ChatGPT 1.26.1217.11231]] reports whether you pinned its toolbar icon. The report can link a signed-out installation to a later signed-in account. We saw the same random ID in both requests. The signed-in request added the account’s user ID and email.
+
+[[https://chromewebstore.google.com/publisher/openai/u33f3849923dbb9495ad540f8634ab579][OpenAI lists two Chrome extensions]]. ChatGPT handles browser tasks for [[https://learn.chatgpt.com/docs/chrome-extension][ChatGPT and Codex]]. The separate [[file:chatgpt-search.org][ChatGPT search 1.11]] changes the default search engine.
+
+* Before a browser task
+
+We ran the unmodified ChatGPT worker twice with mock Chrome APIs and shared local storage. The first session was empty. The second returned a made-up account. Our replacement for =fetch= captured requests in memory and returned synthetic responses. We opened no tabs and submitted no prompts.
+
+Both workers looked up =chatgpt.com/api/auth/session=, posted to =ab.chatgpt.com/v1/initialize= and logged feature flag evaluations at =ab.chatgpt.com/v1/rgstr=. The same endpoint received =codex_chrome_extension_toolbar_state=. Here A stands for one UUID.
+
+#+name: toolbar
+#+begin_example
+Trigger                    Pinned   stableID   userID         email
+Install                        1       A       absent         absent
+Startup, same UTC day          no toolbar event
+Startup, prior-day record      1       A       fixture-user   fixture@example.invalid
+Unpin                          0       A       fixture-user   fixture@example.invalid
+#+end_example
+
+We moved the saved snapshot time back one day for the third row. A six-hour alarm checks the same daily limit as startup. Pin changes report immediately. The extension also records installation separately.
+
+In =background.js=, worker startup at byte 884758 checks feature flags. The code at 553160 combines the session fields at 554278 with a UUID read or created at 554525 under =codexToolbarStateTelemetryId=. Statsig’s own storage is disabled. The extension saves the ID itself in Chrome local storage. The client sets logging to =always= and disables automatic inclusion of the current page URL. The toolbar schedule and triggers start at 874691.
+
+We found no extension switch for these reports. OpenAI’s [[https://openai.com/policies/privacy-policy/][privacy policy]] covers device identifiers and usage. Its [[https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt][model training control]] governs a different use of data. We did not test account settings or server retention.
+
+* What the page can see
+
+The following paths come from the code. A second UUID, =extensionInstanceId=, identifies the browser installation (600463). The worker includes it in status updates to the ChatGPT website (866712) and in new browser session requests (740714). At document start, =content-scripts/chatgpt-website.js= connects for status and writes the response to =data-chatgpt-extension-status= on the page (12947 and 14685). This makes the ID available to ChatGPT page scripts.
+
+The tab picker can return titles, URLs and last access times (786365 and 856247). A history request calls =chrome.history.search= and returns URLs, titles and visit times (809928 and 841699). OpenAI [[https://learn.chatgpt.com/docs/chrome-extension][documents a prompt]] for history access. We did not exercise that prompt or see history in the toolbar reports. We found no dedicated check for Claude, Gemini, Copilot or Perplexity in either package’s JavaScript.
+
+For a PDF tab, =chunks/js-kernel-host-n_MIl2mM.js= at 1357233 calls the capture helper when available. The worker requests a [[https://help.openai.com/en/articles/20001052-using-library-to-manage-files-in-chatgpt][Library]] upload with =store_in_library= set to true (555596) and indexing for retrieval (557428). The turn-end handler attempts deletion (725810 and 557708). We did not test upload or deletion.
+
+* Reproduce
+
+We verified the CRX3 signatures and matched the signing key IDs to both store listings. Check the pinned hashes before extracting each archive. The ZIP starts at byte 12 plus the little-endian unsigned 32-bit length at byte 8. Offsets above count bytes from zero in the original extracted files, before formatting. We used Prettier 3.6.2 to follow the bundled JavaScript.
+
+Run the [[file:../experiments/chatgpt_chrome.mjs][offline test]] with Node 24 from the repository root. The test checks the worker hash before running it.
+
+=node --permission --allow-fs-read=/path/to/background.js experiments/chatgpt_chrome.mjs /path/to/background.js=
